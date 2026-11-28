@@ -1,5 +1,14 @@
 # Backlog — PT2VHF SDR Tool
 
+## v1.0.10 — Limpeza e controle da busca de atualizações (28/11/2026)
+
+**Origem:** branch `release/stable-v1.0.10-limpeza-20261128`, a partir da v1.0.9 publicada, com o PR #35 (decisões do mantenedor às perguntas 2, 3, 4 e 6 do Reversa). DCS (pergunta 5) fica para outra versão.
+
+- Removidos `aprs_igate.py`, `ui/igate_panel.py`, `ui/satellite_panel.py` e `TrafficFeedsPanel`; `satellites.py` preservado.
+- `check_updates` liga/desliga a busca automática; `auto_update` em `DEFAULTS`.
+- `mark_window_close` e `mark_update_exit` ligados.
+- **Evidência:** `tests/test_v1_cleanup_decisions.py`, suíte Linux offscreen e autoteste do executável Windows. **Fechamento no Windows real (#8) e OTA ponta a ponta continuam sem homologação.**
+
 ## v1.0.9 — Favoritos, Auto contínuo e zoom FFT do waterfall (27/11/2026)
 
 **Origem:** branch `release/stable-v1.0.9-backlog-20261127`, a partir da v1.0.8 publicada. PR #32 (Reversa) e a branch experimental IQ/ONNX não foram incluídos.
