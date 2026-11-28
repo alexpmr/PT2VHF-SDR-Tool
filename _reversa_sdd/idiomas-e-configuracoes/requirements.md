@@ -33,7 +33,7 @@ Base: tag `v1.0.9`.
 - `--ota-helper-qa` (oculto): só em build congelado no Windows, chama o auxiliar OTA com `probe_only` sobre um .exe falso e grava `OTA_HELPER_PROBE=PASS|FAIL` em `%TEMP%\PT2VHF-SDR-Tool-ota-probe-result.txt`. 🟢 `app.py:16,29-30,67-89` (ver `atualizacao-ota`)
 - Sem console (.exe com janela), o log vai para `pt2vhf-sdr.log` na pasta de configuração. 🟢 `app.py:20-24`
 - Antes do Qt, `crash_diagnostics.enable()`; `aboutToQuit` e o retorno de `app.exec()` são marcados no registro de falhas. 🟢 `app.py:32-34,49,63`
-- Primeira abertura: `show_welcome` mostra o banner de boas-vindas e, ao fechar, o último resultado da busca de atualização. 🟢 `ui/main_window.py:1688-1691` (ver `boas-vindas-e-splash`)
+- Em toda abertura (exceto com `PT2VHF_NO_STARTUP_DIALOGS`), 1,8 s depois, `show_welcome` mostra o banner e, ao fechar, o último resultado da atualização. 🟢 `ui/main_window.py:732-733,1687-1691` (ver `boas-vindas-e-splash`)
 - Testes nunca devem sobrescrever a configuração real do operador. 🟢 CLAUDE.md
 
 ## Requisitos Funcionais
