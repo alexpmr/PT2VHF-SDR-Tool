@@ -38,13 +38,14 @@
   - Origem no legado: `pt2vhf/ui/main_window.py:1217-1254`
   - Critério de pronto: até 3 entradas e alternância
   - Confiança: 🟢
-- [ ] T-09, Favoritos em menu suspenso e ordenados por uso (backlog)
-  - Origem no legado: não existe
-  - Critério de pronto: contador de uso persistido e menu compacto
-  - Confiança: 🔴
-
-## Tarefas de Teste
-
+- [ ] T-09, Favoritos em menu suspenso ordenados por uso
+  - Origem no legado: `pt2vhf/ui/listening.py:24-119`, `pt2vhf/memory.py:81-90,160-164`, `pt2vhf/ui/main_window.py:1444-1460`
+  - Critério de pronto: `test_v109_backlog.py` (favoritos) passa
+  - Confiança: 🟢
+- [ ] T-10, Atalhos de banda com `quick_freq` e migração da tecla 915 MHz
+  - Origem no legado: `pt2vhf/memory.py:15-53`, `pt2vhf/config.py:107-114`
+  - Critério de pronto: `test_band_presets_v1.py` passa
+  - Confiança: 🟢
 - [ ] TT-01, Banco e pacotes (`tests/test_memory_engine.py`, `tests/test_scanner_presets.py`)
 - [ ] TT-02, CHIRP ida e volta
 - [ ] TT-03, Regiões (`tests/test_v080_integrations.py`)
@@ -53,8 +54,7 @@
 1. T-01 e T-02.
 2. T-04 a T-06.
 3. T-07 e T-08, UI.
-4. T-03 e T-09 só se aprovados.
+4. T-03 só se aprovado; T-09 e T-10 já estão na v1.0.9.
 
 ## Lacunas Pendentes (🔴)
 - Decidir o tratamento de JSON corrompido (backup, aviso).
-- Definir "frequência de uso" para ordenar favoritos.

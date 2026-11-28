@@ -16,7 +16,9 @@
 | `band_for` | `(freq)` | `Band \| None` | |
 | `MemoryChannel.band` | propriedade | `str` | Nome ou "Fora de banda" |
 | `FavoritesBar` sinais | `recallRequested(object)`, `addCurrentRequested()`, `unfavoriteRequested(object)` | — | |
-| `FavoritesBar.refresh` / `mark_current` | `(channels, current_freq)` / `(freq)` | — | |
+| `FavoritesBar.refresh` / `mark_current` / `favorites` | `(channels, current_freq)` / `(freq)` / `()` | — / — / lista | Ordena por uso |
+| `MemoryChannel.mark_used` | `(now=None)` | — | `use_count += 1`, `last_used` |
+| `MemoryBank.favorites` | `()` | `list[MemoryChannel]` | Mesma ordem do menu |
 
 ## Fluxo Principal
 1. Na abertura, `MemoryBank(config_dir/"memorias.json")`. 🟢
@@ -52,4 +54,5 @@ Sem logs específicos. 🟢
 ## Riscos e Lacunas
 - 🔴 JSON de memórias corrompido impede a abertura.
 - 🟡 `save` não atômico.
-- 🔴 Backlog: favoritos em menu suspenso e por frequência de uso.
+- 🟢 Favoritos em menu suspenso e por uso entregues na v1.0.9.
+- 🟡 Cada chamada salva o banco inteiro (gravação não atômica, D4) para atualizar o contador.
