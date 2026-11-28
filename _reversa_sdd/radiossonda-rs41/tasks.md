@@ -7,8 +7,8 @@
 
 ## Tarefas
 
-- [ ] T-01, `find_binary` e `build_decoder_commands`
-  - Origem no legado: `pt2vhf/sonde_rx.py:80-103`
+- [ ] T-01, `locate_binary` (usuário > embarcado > PATH), `find_binary` e `build_decoder_commands`
+  - Origem no legado: `pt2vhf/sonde_rx.py:33-103`
   - Critério de pronto: faixa e PATH validados
   - Confiança: 🟢
 - [ ] T-02, `ChannelIQ` com fase contínua nos dois caminhos de reamostragem
@@ -39,7 +39,7 @@
 ## Tarefas de Teste
 
 - [ ] TT-01, Canalização e comandos (`tests/test_v090_sonde_sat_igate.py`)
-- [ ] TT-02, Pipeline com binários simulados
+- [ ] TT-02, Pipeline sintético com binários embarcados (`tests/test_v106_bundled_sonde_decoders.py`, autoteste do executável)
 - [ ] TT-03, Replay de captura IQ real com quadros conhecidos (falta a captura) 🔴
 
 ## Ordem Sugerida
