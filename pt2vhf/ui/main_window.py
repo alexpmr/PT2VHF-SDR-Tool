@@ -33,7 +33,6 @@ from .bandkeys import BandKeys
 from .display_settings import DisplaySettings
 from .occupancy_panel import OccupancyPanel
 from .traffic_panel import SourceTab
-from .satellite_panel import SatellitePanel
 from .sonde_decoder_panel import SondeDecoderPanel
 from .acars_panel import AcarsPanel
 from ..i18n import LANGUAGES, apply_language, flag_icon, translate
@@ -297,7 +296,6 @@ class MainWindow(QMainWindow):
         self.display_panel = DisplaySettings(self.cfg, self.lcd_theme)
         self.settings_tabs.addTab(_scroll(self.display_panel), "Display")
         self.settings_tabs.addTab(_scroll(self.settings_panel), "Geral · Web · Atualizações")
-        self.sat_panel = SatellitePanel(self.cfg)
         self.rigctl_panel = RigCtlPanel(self.cfg, lambda: (self.engine.vfo, self.mode))
         self.settings_tabs.addTab(_scroll(self.rigctl_panel), "CAT · Hamlib")
         self.pages = {}
@@ -672,7 +670,6 @@ class MainWindow(QMainWindow):
         dp.enabledChanged.connect(self._set_decoders)
         dp.toneSquelchChanged.connect(self._set_tone_squelch)
         self.rigctl_panel.readReceived.connect(self._cat_received)
-        self.sat_panel.tuneReceiveRequested.connect(self.tune)
         self.sonde_panel.startRequested.connect(self._start_sonde)
         self.sonde_panel.stopRequested.connect(self._stop_sonde)
         self.sonde_panel.captureRequested.connect(self._capture_sonde_iq)
@@ -1711,6 +1708,8 @@ class MainWindow(QMainWindow):
     def quit_for_update(self):
         """Fecha tudo para o auxiliar externo instalar a atualização (ele reabre o programa)."""
         self._quitting_for_update = True
+        from ..crash_diagnostics import mark_update_exit
+        mark_update_exit()
         # The old QTimer was installed *after* QApplication.quit(), when the
         # Qt event loop was already ending. It never fired on stuck native
         # audio/SDR shutdown, leaving the external OTA helper waiting forever.
@@ -2720,6 +2719,9 @@ class MainWindow(QMainWindow):
             " Ctrl+1…6 abas; F11 modo apresentação; Esc sai da apresentação ou para a varredura."))
 
     def closeEvent(self, ev):
+        from ..crash_diagnostics import mark_window_close
+        ota = bool(getattr(self, "_quitting_for_update", False))
+        mark_window_close("begin", ota=ota, spontaneous=ev.spontaneous())
         self._stop_sonde()
         self._stop_live()
         self.rigctl_panel.stop()
@@ -2752,8 +2754,11 @@ class MainWindow(QMainWindow):
         self.bank.save()
         self.occupancy.flush(force=True)
         self.engine.stop()
+        mark_window_close("engine-stopped", ota=ota)
         self.audio.stop()
+        mark_window_close("audio-stopped", ota=ota)
         super().closeEvent(ev)
+        mark_window_close("end", ota=ota)
 
 
 def _scroll(w):

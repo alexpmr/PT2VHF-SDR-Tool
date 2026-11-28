@@ -83,7 +83,8 @@ DEFAULTS = {
     "scan_dwell_ms": 150,
     "scan_resume_s": 3.0,
     "timeshift_s": 20,
-    "check_updates": True,
+    "check_updates": True,  # liga/desliga a busca automática de versão nova
+    "auto_update": True,    # ao achar versão nova: instala sozinho (True) ou pergunta
     "reconnect_on_start": True,
     "rx_was_on": False,
     "device_name": "",

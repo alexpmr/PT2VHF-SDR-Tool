@@ -229,6 +229,9 @@ class UpdateController(QObject):
     def check(self, manual: bool = False):
         if self.kind in ("source", "manual") and not manual:
             return
+        # A busca manual funciona sempre; check_updates só liga/desliga a automática.
+        if not manual and not self._cfg().get("check_updates", True):
+            return
 
         def run():
             try:

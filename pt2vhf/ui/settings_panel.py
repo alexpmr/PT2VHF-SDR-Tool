@@ -92,6 +92,9 @@ class SettingsPanel(QWidget):
 
         g = QGroupBox("Atualizações (somente www.pt2vhf.com)")
         f = QVBoxLayout(g)
+        self.check_updates = QCheckBox("Procurar versão nova automaticamente (ao abrir e a cada 6 h)")
+        self.check_updates.setChecked(bool(cfg.get("check_updates", True)))
+        self.check_updates.setToolTip("Desmarcado: só procura quando você clicar em Verificar agora")
         self.auto_update = QCheckBox("Verificar e instalar atualizações automaticamente")
         self.auto_update.setChecked(bool(cfg.get("auto_update", True)))
         self.auto_update.setToolTip("Ao detectar versão nova: baixa, confere tamanho e SHA-256 e instala quando "
@@ -101,6 +104,7 @@ class SettingsPanel(QWidget):
         self.test_ota_btn.setToolTip(
             "Executa somente a confirmação de inicialização do PowerShell. "
             "Não baixa, instala nem altera a versão atual.")
+        f.addWidget(self.check_updates)
         f.addWidget(self.auto_update)
         f.addWidget(now)
         f.addWidget(self.test_ota_btn)
@@ -159,6 +163,7 @@ class SettingsPanel(QWidget):
         self.level.currentTextChanged.connect(lambda v: self.changed.emit("ui_level", v))
         self.auto_tune.toggled.connect(lambda v: self.changed.emit("auto_tune", v))
         self.smeter.valueChanged.connect(lambda v: self.changed.emit("s_meter_cal", float(v)))
+        self.check_updates.toggled.connect(lambda v: self.changed.emit("check_updates", v))
         self.auto_update.toggled.connect(lambda v: self.changed.emit("auto_update", v))
         self.rtl_lib.currentIndexChanged.connect(lambda _i: self.changed.emit("rtl_library", self.rtl_lib.currentData()))
         self.reconnect.toggled.connect(lambda v: self.changed.emit("reconnect_on_start", v))
