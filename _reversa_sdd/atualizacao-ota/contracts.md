@@ -35,7 +35,11 @@ Cabeçalhos: `User-Agent: PT2VHF-SDR-Tool/<versão>`, `Accept: application/json`
 - `Content-Length`, bytes recebidos e SHA-256 devem bater com o manifesto.
 
 ## Auxiliar `apply-update.ps1`
-Argumentos: `-WaitPid <pid> -Package <exe> -Destination <pasta> -Executable <exe> -Mode Setup|Portable -Version <X.Y.Z>`.
+Argumentos: `-WaitPid <pid> -Package <exe> -Destination <pasta> -Executable <exe> -Mode Setup|Portable -Version <X.Y.Z> [-ReadyFile <arquivo>] [-ProbeOnly]`.
+
+Handshake: o auxiliar grava `READY` (UTF-8) em `-ReadyFile` antes de esperar o programa fechar; com `-ProbeOnly`, grava READY e sai com 0 sem instalar.
+
+Logs em `%TEMP%`: `PT2VHF-SDR-Tool-ota-launch.log` (lado Python), `PT2VHF-SDR-Tool-ota-helper.log` (fases do PowerShell), `PT2VHF-SDR-Tool-setup.log` (Inno Setup), `PT2VHF-SDR-Tool-update-error.txt` (falha).
 Resultado em `%TEMP%\PT2VHF-SDR-Tool-update-result.txt`, UTF-8, três linhas:
 ```
 ok|<outro>

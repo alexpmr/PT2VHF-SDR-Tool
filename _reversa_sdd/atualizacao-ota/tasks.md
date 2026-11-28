@@ -38,6 +38,14 @@
   - Origem no legado: `pt2vhf/config.py:86`, `pt2vhf/ui/assist_panels.py:291`
   - Critério de pronto: uma única chave documentada em DEFAULTS
   - Confiança: 🟡
+- [ ] T-10, Handshake READY e diagnóstico `-ProbeOnly`
+  - Origem no legado: `pt2vhf/updater.py:245-349`, `scripts/apply-update.ps1`, `pt2vhf/ui/assist_panels.py:366-450`
+  - Critério de pronto: `test_ota_helper_handshake_v1.py` e `test_ota_launch_diagnostics_v103.py` passam
+  - Confiança: 🟢
+- [ ] T-11, Linux/macOS sem autoaplicação
+  - Origem no legado: `pt2vhf/updater.py:66-79`
+  - Critério de pronto: `test_ota_manual_unix_v1.py` passa
+  - Confiança: 🟢
 - [ ] T-09, Homologar no Windows real (instalador e portátil)
   - Origem no legado: BACKLOG P0
   - Critério de pronto: atualização de vN para vN+1 pelo site, com log

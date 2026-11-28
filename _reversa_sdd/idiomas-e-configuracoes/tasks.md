@@ -6,7 +6,7 @@
 ## Tarefas
 
 - [ ] T-01, `config_dir` e `Config` com padrões e tolerância a erro
-  - Origem no legado: `pt2vhf/config.py:10-106`
+  - Origem no legado: `pt2vhf/config.py:10-114`
   - Critério de pronto: arquivo inválido abre com padrões
   - Confiança: 🟢
 - [ ] T-02, `save` atômico (arquivo temporário + `os.replace`)
@@ -34,6 +34,14 @@
   - Critério de pronto: instalador detecta programa aberto
   - Confiança: 🟢
 - [ ] T-08, `--selftest` com log e código de saída
-  - Origem no legado: `pt2vhf/app.py:57-…`
+  - Origem no legado: `pt2vhf/app.py:92-270`
   - Critério de pronto: CI roda o selftest dos dois EXE
   - Confiança: 🟢
+- [ ] T-09, Migração única `bands_v1_migrated` (915 MHz)
+  - Origem no legado: `pt2vhf/config.py:107-114`
+  - Critério de pronto: os dois cenários Gherkin de migração passam
+  - Confiança: 🟢
+- [ ] T-10, Autoteste dos decodificadores embarcados e `--ota-helper-qa`
+  - Origem no legado: `pt2vhf/app.py:67-89,190-240`
+  - Critério de pronto: CI Windows registra RS41/ADS-B/ACARS/AIS OK e `OTA_HELPER_PROBE=PASS`
+  - Confiança: 🟢 código; 🔴 RF real não coberta
