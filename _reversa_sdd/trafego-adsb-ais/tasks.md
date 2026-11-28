@@ -34,6 +34,23 @@
   - Critério de pronto: auto liga e desliga
   - Confiança: 🟢
 
+- [ ] T-08, Demodulador e decodificador ADS-B nativos
+  - Origem no legado: `pt2vhf/decoders/modes.py`
+  - Critério de pronto: vetores públicos, correção de 1 bit e IQ sintético de `test_v106_live_decoders.py`
+  - Confiança: 🟢
+- [ ] T-09, AIS ao vivo com AIS-catcher e servidor rtl_tcp local
+  - Origem no legado: `pt2vhf/ais_rx.py`
+  - Critério de pronto: servidor só aceita loopback; ponta a ponta sintético passa
+  - Confiança: 🟢
+- [ ] T-10, Orquestração de um modo ao vivo por vez
+  - Origem no legado: `pt2vhf/ui/main_window.py:1791-1880`
+  - Critério de pronto: `test_main_window_live_mode_one_at_a_time` passa
+  - Confiança: 🟢
+- [ ] T-11, Homologar ADS-B e AIS com antena real
+  - Origem no legado: —
+  - Critério de pronto: aeronave e navio reais na tabela e no mapa
+  - Confiança: 🔴
+
 ## Tarefas de Teste
 
 - [ ] TT-01, Parsers (`tests/test_v080_integrations.py`)
@@ -46,5 +63,5 @@
 3. T-07.
 
 ## Lacunas Pendentes (🔴)
-- Decidir se ADS-B/ACARS nativos entram nesta linha de código ou só na v1.x.
+- Homologar ADS-B e AIS ao vivo com RF real.
 - Remover ou ligar `TrafficFeedsPanel`.
