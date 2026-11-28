@@ -1,6 +1,9 @@
 # Domínio — PT2VHF SDR Tool
 
 Glossário e regras de negócio implícitas, extraídos pelo Detetive do código (v0.13.3, branch `claude/project-thread-hzahgn`), do CHANGELOG, do BACKLOG e do histórico git.
+
+> **Nota da re-extração (28/11/2026):** as units de `_reversa_sdd/<feature>/` foram refeitas sobre a tag `v1.0.9` (SHA b64aebe), a versão publicada. Este documento transversal foi gerado na v0.13.3 e não foi refeito; o que a v1.0.9 acrescenta (ADS-B nativo `decoders/modes.py`, ACARS `decoders/acars.py`, AIS `ais_rx.py`, zoom FFT `dsp/zoom.py`, SDRplay `sources/mirics.py`, upconverter `sources/frequency_translation.py`, `crash_diagnostics.py`, `resource_monitor.py`, `ui/welcome.py`) está nas units e em [traceability/code-spec-matrix.md](traceability/code-spec-matrix.md).
+
 Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna (precisa de validação humana ou RF real).
 
 ## 1. Glossário

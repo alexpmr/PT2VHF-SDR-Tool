@@ -1,23 +1,23 @@
 # Relatório de Confiança — PT2VHF SDR Tool
 
-> Gerado pelo Revisor em 28/11/2026, sobre a branch `claude/project-thread-hzahgn` (base `main`, v0.13.3).
+> Gerado pelo Revisor em 28/11/2026 e refeito na re-extração sobre a tag `v1.0.9` (SHA b64aebe), a versão publicada.
 
 ---
 
 ## Resumo Geral
 
-Contagem dos marcadores nas 20 units (65 arquivos), sem contar as notas de revisão.
+Contagem dos marcadores nas 23 units (74 arquivos), sem contar as notas de revisão.
 
 | Nível | Quantidade | Percentual |
 |-------|-----------|------------|
-| 🟢 CONFIRMADO | 948 | 89,4% |
-| 🟡 INFERIDO   | 44 | 4,1% |
-| 🔴 LACUNA     | 69 | 6,5% |
-| **Total**     | 1061 | 100% |
+| 🟢 CONFIRMADO | 1138 | 89,7% |
+| 🟡 INFERIDO   | 60 | 4,7% |
+| 🔴 LACUNA     | 71 | 5,6% |
+| **Total**     | 1269 | 100% |
 
-**Confiança geral:** 91% (🟢 + metade dos 🟡).
+**Confiança geral:** 92% (🟢 + metade dos 🟡).
 
-⚠️ A confiança mede o quanto as specs batem com o código **desta base**. A versão publicada (v1.0.9) diverge bastante; ver Pergunta 1.
+A confiança mede o quanto as specs batem com o código da v1.0.9. Os 🔴 restantes são quase todos homologação com RF ou Windows real, que nenhuma leitura de código resolve.
 
 ---
 
@@ -25,44 +25,47 @@ Contagem dos marcadores nas 20 units (65 arquivos), sem contar as notas de revis
 
 | Spec | 🟢 | 🟡 | 🔴 | Confiança |
 |------|----|----|-----|-----------|
+| `acars` | 34 | 3 | 4 | 87% |
 | `aprs-packet` | 53 | 1 | 2 | 96% |
 | `assistente-de-sintonia` | 45 | 1 | 2 | 95% |
-| `atualizacao-ota` | 44 | 8 | 7 | 81% |
-| `cat-rigctl` | 42 | 2 | 2 | 93% |
+| `atualizacao-ota` | 53 | 8 | 7 | 84% |
+| `boas-vindas-e-splash` | 38 | 2 | 0 | 98% |
+| `cat-rigctl` | 41 | 2 | 2 | 93% |
 | `demodulacao-e-audio` | 68 | 1 | 2 | 96% |
+| `diagnostico-e-recursos` | 42 | 7 | 3 | 88% |
 | `display-e-instrumentos` | 45 | 0 | 4 | 92% |
-| `espectro-e-waterfall` | 53 | 1 | 5 | 91% |
+| `espectro-e-waterfall` | 69 | 1 | 2 | 97% |
 | `gravacao-e-timeshift` | 53 | 2 | 1 | 96% |
-| `idiomas-e-configuracoes` | 41 | 9 | 0 | 91% |
+| `idiomas-e-configuracoes` | 52 | 11 | 1 | 90% |
 | `igate-aprs` | 31 | 1 | 4 | 88% |
-| `legendas-e-transcricao` | 46 | 2 | 4 | 90% |
-| `memorias-e-favoritos` | 53 | 3 | 7 | 87% |
+| `legendas-e-transcricao` | 45 | 2 | 4 | 90% |
+| `memorias-e-favoritos` | 60 | 4 | 3 | 93% |
 | `painel-web` | 49 | 5 | 2 | 92% |
-| `radiossonda-rs41` | 50 | 1 | 8 | 86% |
-| `recepcao-sdr` | 63 | 4 | 4 | 92% |
-| `reducao-de-ruido-neural` | 37 | 0 | 4 | 90% |
-| `satelites` | 42 | 1 | 3 | 92% |
-| `scanner-e-ocupacao` | 56 | 2 | 2 | 95% |
+| `radiossonda-rs41` | 56 | 1 | 8 | 87% |
+| `recepcao-sdr` | 78 | 4 | 5 | 92% |
+| `reducao-de-ruido-neural` | 36 | 0 | 4 | 90% |
+| `satelites` | 41 | 1 | 3 | 92% |
+| `scanner-e-ocupacao` | 54 | 2 | 2 | 95% |
 | `tons-dtmf-ctcss` | 32 | 0 | 2 | 94% |
-| `trafego-adsb-ais` | 45 | 0 | 4 | 92% |
+| `trafego-adsb-ais` | 63 | 1 | 4 | 93% |
 
 ---
 
 ## Lacunas Pendentes 🔴
 
 Detalhadas em [gaps.md](gaps.md). Resumo:
-- **Base da extração** — specs na v0.13.3, produto publicado na v1.0.9. `questions.md#pergunta-1`
-- **Homologação com RF e Windows real** — 11 units dependem de teste com hardware; nenhuma resposta por chat resolve.
-- **Decisões do mantenedor** — iGate órfão, painéis órfãos, `check_updates`, DCS. `questions.md#pergunta-2` a `#pergunta-5`
+- **Homologação com RF e Windows real** — RS41, OTA, ADS-B/AIS, ACARS, HF do V4/V4L, SDRplay, S-meter, CAT e o fechamento com falha no Windows (#8).
+- **Decisões do mantenedor** — iGate órfão, painéis órfãos, `check_updates`, DCS, marcadores de fechamento sem chamador. `questions.md#pergunta-2` a `#pergunta-6`
 
 ---
 
 ## Recomendações
 
-- [ ] Decidir a base (Pergunta 1) antes de usar as specs para reimplementar ou evoluir.
+- [x] Decidir a base (Pergunta 1): v1.0.9.
 - [ ] `radiossonda-rs41` e `atualizacao-ota` têm os P0 abertos; priorizar a homologação real.
-- [ ] `memorias-e-favoritos` — tratar JSON corrompido na abertura (risco de o programa não abrir).
+- [ ] `memorias-e-favoritos` — tratar JSON corrompido na abertura (`memory.py:131-143`, risco de o programa não abrir).
 - [ ] Unificar `check_updates`/`auto_update` e levar as chaves soltas para `DEFAULTS` (D8).
+- [ ] Ligar `mark_window_close`/`mark_update_exit` para investigar o #8 (Pergunta 6).
 
 ---
 
@@ -85,3 +88,5 @@ Detalhadas em [gaps.md](gaps.md). Resumo:
 | 🟡 | 🟢 | Faixa do CAT é a dívida D3 | `ui/main_window.py:1884` |
 | 🟡 | 🟢 (corrigido) | `app.py` não baixa modelos; só confere o empacotamento no autoteste | `app.py:252-258` |
 | 🟡 | 🟢 (corrigido) | Painel do scanner fica em `ui/listening.py`, não em `panels.py` | `ui/listening.py:193` |
+
+Na re-extração v1.0.9 as citações das units sem mudança foram remapeadas linha a linha (difflib) e as 24 que não casaram foram conferidas à mão.

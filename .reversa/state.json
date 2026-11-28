@@ -8,16 +8,15 @@
   "doc_level": "completo",
   "output_folder": "_reversa_sdd",
   "forward_folder": "_reversa_forward",
-  "phase": "revisao",
+  "phase": "concluido",
   "completed": [
     "reconhecimento",
     "escavacao",
     "interpretacao",
-    "geracao"
-  ],
-  "pending": [
+    "geracao",
     "revisao"
   ],
+  "pending": [],
   "checkpoints": {
     "scout": {
       "completed_at": "2026-11-27T17:10:00Z",
@@ -95,16 +94,37 @@
         "yellow_to_green": 10,
         "corrections": 2
       },
-      "questions": 5,
-      "answered": 0,
-      "confidence": "91%",
+      "questions": 6,
+      "answered": 1,
+      "confidence": "92%",
       "files": [
         "_reversa_sdd/confidence-report.md",
         "_reversa_sdd/questions.md",
         "_reversa_sdd/gaps.md"
       ],
-      "regression_check": "pulado: sem _reversa_forward/ nem addenda",
-      "baseline_warning": "specs na main v0.13.3; publicada v1.0.9 (156 commits a frente)"
+      "regression_check": "pulado: sem _reversa_forward/ nem addenda"
+    },
+    "reextracao_v109": {
+      "completed_at": "2026-11-28T15:00:00Z",
+      "base": "tag v1.0.9 (SHA b64aebe)",
+      "method": "worktree da tag; citações remapeadas com difflib, 24 conferidas à mão",
+      "units_total": 23,
+      "units_new": [
+        "acars",
+        "diagnostico-e-recursos",
+        "boas-vindas-e-splash"
+      ],
+      "units_redone": [
+        "recepcao-sdr",
+        "espectro-e-waterfall",
+        "memorias-e-favoritos",
+        "trafego-adsb-ais",
+        "radiossonda-rs41",
+        "atualizacao-ota",
+        "idiomas-e-configuracoes"
+      ],
+      "code_spec_coverage": "122/122 funcionais (23 n/a)",
+      "confidence": "92%"
     }
   },
   "engines": [

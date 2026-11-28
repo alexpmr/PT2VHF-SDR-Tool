@@ -1,6 +1,7 @@
 # Perguntas para Validação — PT2VHF SDR Tool
 
 > Gerado pelo Revisor em 28/11/2026. `answer_mode = chat`: as perguntas são feitas na conversa e as respostas registradas aqui.
+> Base: tag `v1.0.9` (re-extração de 28/11/2026).
 > Perguntas por unit já existentes: [radiossonda-rs41/questions.md](radiossonda-rs41/questions.md), [atualizacao-ota/questions.md](atualizacao-ota/questions.md).
 
 ---
@@ -12,13 +13,13 @@
 **Pergunta:** As specs devem descrever a `main` (v0.13.3) ou a linha publicada v1.0.9?
 **Impacto:** Se for a v1.0.9, as units acima precisam de re-extração; vários 🔴 de "backlog não implementado" (favoritos por uso, Auto contínuo, ADS-B/ACARS nativos) passam a 🟢 ou 🟡 e surgem units novas (ACARS, diagnóstico de falhas, monitor de recursos, boas-vindas).
 
-**Resposta:** <!-- pendente -->
+**Resposta:** Re-extrair sobre a v1.0.9 (escolha do usuário em 28/11/2026). As units afetadas foram refeitas a partir da tag `v1.0.9` e foram criadas `acars`, `diagnostico-e-recursos` e `boas-vindas-e-splash`. ✅ Resolvida.
 
 ---
 
 ## Pergunta 2
 
-**Contexto:** `pt2vhf/aprs_igate.py` e `pt2vhf/ui/igate_panel.py` sobraram após a remoção da UI na v0.10.0.
+**Contexto:** `pt2vhf/aprs_igate.py` e `pt2vhf/ui/igate_panel.py` sobraram após a remoção da UI na v0.10.0 e continuam sem uso na v1.0.9 (nenhum import fora de `igate_panel.py`).
 **Spec afetada:** [`igate-aprs/requirements.md`](igate-aprs/requirements.md) RF-03
 **Pergunta:** O código órfão do iGate deve ser removido ou mantido como reserva documentada?
 **Impacto:** Remover elimina uma capacidade de envio desligada; manter exige um teste que garanta que ela continua fora da UI.
@@ -29,7 +30,7 @@
 
 ## Pergunta 3
 
-**Contexto:** `SatellitePanel` é criado (`ui/main_window.py:300`) e ligado a `tune`, mas não entra em nenhuma aba; `TrafficFeedsPanel` (`ui/traffic_panel.py:236`) não é usado.
+**Contexto:** `SatellitePanel` é criado (`ui/main_window.py:300`) e ligado a `tune`, mas não entra em nenhuma aba; `TrafficFeedsPanel` não é usado. Confirmado igual na v1.0.9 (`ui/main_window.py:300,675`).
 **Spec afetada:** [`satelites/requirements.md`](satelites/requirements.md) RF-06, [`trafego-adsb-ais/design.md`](trafego-adsb-ais/design.md)
 **Pergunta:** Esses painéis devem voltar à interface ou ser removidos?
 **Impacto:** Define se RF-06 de satélites fica Could ou sai da spec.
@@ -40,7 +41,7 @@
 
 ## Pergunta 4
 
-**Contexto:** `check_updates` está em `DEFAULTS` (`config.py:86`) e não é lido; a verificação automática é controlada por `auto_update` (`ui/assist_panels.py:291`).
+**Contexto:** `check_updates` está em `DEFAULTS` (`config.py:86`) e não é lido, também na v1.0.9; a verificação automática é controlada por `auto_update` (`ui/assist_panels.py:291`).
 **Spec afetada:** [`atualizacao-ota/requirements.md`](atualizacao-ota/requirements.md), [`idiomas-e-configuracoes/requirements.md`](idiomas-e-configuracoes/requirements.md)
 **Pergunta:** `check_updates` deve ser removido ou passar a desligar a verificação?
 **Impacto:** Muda T-08 de atualizacao-ota e a lista de chaves de DEFAULTS.
@@ -55,5 +56,16 @@
 **Spec afetada:** [`tons-dtmf-ctcss/design.md`](tons-dtmf-ctcss/design.md)
 **Pergunta:** DCS é desejado, ou fica explicitamente fora do escopo?
 **Impacto:** Se fora de escopo, a lacuna vira 🟢 "não suportado por decisão".
+
+**Resposta:** <!-- pendente -->
+
+---
+
+## Pergunta 6
+
+**Contexto:** Na v1.0.9, `crash_diagnostics.mark_window_close` e `mark_update_exit` existem e têm teste, mas nada no app os chama; o log de falhas não distingue fechamento por OTA de queda.
+**Spec afetada:** [`diagnostico-e-recursos/requirements.md`](diagnostico-e-recursos/requirements.md), T-03
+**Pergunta:** Esses marcadores devem ser ligados no `closeEvent` e na saída por OTA?
+**Impacto:** Ligar ajuda a investigar o fechamento com falha no Windows (#8) e o P0 do OTA.
 
 **Resposta:** <!-- pendente -->

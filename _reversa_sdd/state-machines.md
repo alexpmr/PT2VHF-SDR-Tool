@@ -1,6 +1,9 @@
 # Máquinas de estado — PT2VHF SDR Tool
 
 Extraídas pelo Detetive a partir do código da branch `claude/project-thread-hzahgn` (base PR #32, v0.13.3).
+
+> **Nota da re-extração (28/11/2026):** as units de `_reversa_sdd/<feature>/` foram refeitas sobre a tag `v1.0.9` (SHA b64aebe), a versão publicada. Este documento transversal foi gerado na v0.13.3 e não foi refeito; o que a v1.0.9 acrescenta (ADS-B nativo `decoders/modes.py`, ACARS `decoders/acars.py`, AIS `ais_rx.py`, zoom FFT `dsp/zoom.py`, SDRplay `sources/mirics.py`, upconverter `sources/frequency_translation.py`, `crash_diagnostics.py`, `resource_monitor.py`, `ui/welcome.py`) está nas units e em [traceability/code-spec-matrix.md](traceability/code-spec-matrix.md).
+
 Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna.
 
 ## 1. Fonte RTL-SDR: saúde da recepção 🟢

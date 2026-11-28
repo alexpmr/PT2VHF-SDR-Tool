@@ -2,6 +2,9 @@
 
 Visão geral sintetizada pelo Arquiteto (Reversa, 27/11/2026) a partir do Scout, do Arqueólogo e do Detetive. Versão analisada: 0.13.3 (candidata, não publicada).
 
+> **Nota da re-extração (28/11/2026):** as units de `_reversa_sdd/<feature>/` foram refeitas sobre a tag `v1.0.9` (SHA b64aebe), a versão publicada. Este documento transversal foi gerado na v0.13.3 e não foi refeito; o que a v1.0.9 acrescenta (ADS-B nativo `decoders/modes.py`, ACARS `decoders/acars.py`, AIS `ais_rx.py`, zoom FFT `dsp/zoom.py`, SDRplay `sources/mirics.py`, upconverter `sources/frequency_translation.py`, `crash_diagnostics.py`, `resource_monitor.py`, `ui/welcome.py`) está nas units e em [traceability/code-spec-matrix.md](traceability/code-spec-matrix.md).
+
+
 ## 1. Estilo arquitetural
 - 🟢 **Monólito desktop em camadas com pipeline de streaming.** Um processo Python; dados IQ fluem fonte → engine → áudio/decoders/gravação; a UI observa por eventos.
 - 🟢 **Separação de threads como regra de arquitetura:** a thread Qt nunca chama o hardware nem roda DSP; a engine nunca toca em widgets. A comunicação é por filas (`engine` comandos e `engine.events`) e por um dict `status` lido no tick de 33 ms.
