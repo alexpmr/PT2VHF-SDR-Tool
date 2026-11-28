@@ -13,17 +13,17 @@ Infraestrutura transversal: configuração persistente em JSON por usuário, tra
 
 ## Regras de Negócio
 - Local: `%APPDATA%\PT2VHF-SDR-Tool\config.json` (Windows) ou `$XDG_CONFIG_HOME` / `~/.config/PT2VHF-SDR-Tool/config.json`. 🟢 `config.py:10-15`
-- `Config` é um `dict` iniciado com cópia profunda de `DEFAULTS` (70 chaves) e atualizado com o arquivo; JSON inválido ou ilegível é ignorado em silêncio e os padrões valem. `first_run` = arquivo não existia. 🟢 `config.py:94-103`
-- `save()` grava UTF-8 indentado direto no arquivo (não atômico) e engole `OSError`. 🟢 `config.py:105-110`. 🟡 Dívida D4: queda no meio da gravação pode corromper o arquivo, que então volta aos padrões.
+- `Config` é um `dict` iniciado com cópia profunda de `DEFAULTS` (70 chaves) e atualizado com o arquivo; JSON inválido ou ilegível é ignorado em silêncio e os padrões valem. `first_run` = arquivo não existia. 🟢 `config.py:97-106`
+- `save()` grava UTF-8 indentado direto no arquivo (não atômico) e engole `OSError`. 🟢 `config.py:116-121`. 🟡 Dívida D4: queda no meio da gravação pode corromper o arquivo, que então volta aos padrões.
 - Chaves usadas fora de `DEFAULTS` (ex.: `rtl_library`, `vox`, `web_enabled`, `web_allow_lan`, `web_port`, `auto_update`, `igate_*`, `sat_*`) dependem de `cfg.get(chave, padrão)` no ponto de uso. 🟡 Dívida D8.
 - Idiomas: pt (Português Brasil), en, es, fr, de, it, zh, com bandeiras desenhadas em vetor. 🟢 `i18n.py:13-21,92`
 - Tradução só de apresentação, por catálogo `WORDS` (55 termos); termo ausente fica em português; sem tradutor online. Identificadores internos, modos e títulos de grupo usados na lógica continuam em PT-BR. 🟢 `i18n.py:1-6,83-89`
-- `apply_language` guarda o texto original em propriedade do widget e retraduz rótulos, botões, grupos, abas e ações; voltar a pt restaura o original. Mensagem: "Idioma alterado. Partes ainda não traduzidas mantêm o português." 🟢 `i18n.py:127-162`, `ui/main_window.py:520-528`
-- Níveis: páginas `tools` 0, `scan` 1, `decode` 1, `extras` 2; grupos "Sintonizador" 0, "Equalizador" 1, "Saída / Gravação" 1, "Assistente de sintonia" 1, "AGC / Ruído" 2, "Voltar no tempo" 2. Nível inválido vira "Avançado" (padrão). Esconder nunca apaga configuração. 🟢 `ui/main_window.py:2282-2305`
+- `apply_language` guarda o texto original em propriedade do widget e retraduz rótulos, botões, grupos, abas e ações; voltar a pt restaura o original. Mensagem: "Idioma alterado. Partes ainda não traduzidas mantêm o português." 🟢 `i18n.py:127-162`, `ui/main_window.py:573-581`
+- Níveis: páginas `tools` 0, `scan` 1, `decode` 1, `extras` 2; grupos "Sintonizador" 0, "Equalizador" 1, "Saída / Gravação" 1, "Assistente de sintonia" 1, "AGC / Ruído" 2, "Voltar no tempo" 2. Nível inválido vira "Avançado" (padrão). Esconder nunca apaga configuração. 🟢 `ui/main_window.py:2676-2699`
 - 🟡 Grupos são achados pelo título; como `apply_language` só traduz títulos que estão no catálogo, o ocultamento pode falhar se um desses títulos for traduzido (dívida D6).
-- Layout em `QSettings("PT2VHF", "SDRTool")`: `geometry`, `split_v05`, `audio_panel`. 🟢 `ui/main_window.py:2193-2200,2348`
-- Windows: mutex `PT2VHF_SDR_Tool_Running`, usado também pelo instalador (AppMutex). 🟢 `app.py:29-31`
-- `--selftest`: força offscreen, sem diálogos e sem autoconexão; testa DSP, APRS, assistente e interface com simulador; log em `%TEMP%\pt2vhf-sdr-selftest.log`; código de saída 0 só se tudo passou. 🟢 `app.py:57-75`
+- Layout em `QSettings("PT2VHF", "SDRTool")`: `geometry`, `split_v05`, `audio_panel`. 🟢 `ui/main_window.py:2587-2594,2743`
+- Windows: mutex `PT2VHF_SDR_Tool_Running`, usado também pelo instalador (AppMutex). 🟢 `app.py:36-38`
+- `--selftest`: força offscreen, sem diálogos e sem autoconexão; testa DSP, APRS, assistente e interface com simulador; log em `%TEMP%\pt2vhf-sdr-selftest.log`; código de saída 0 só se tudo passou. 🟢 `app.py:92-110`
 - Testes nunca devem sobrescrever a configuração real do operador. 🟢 CLAUDE.md
 
 ## Requisitos Funcionais
@@ -42,7 +42,7 @@ Infraestrutura transversal: configuração persistente em JSON por usuário, tra
 
 | Tipo | Requisito inferido | Evidência no código | Confiança |
 |------|--------------------|---------------------|-----------|
-| Confiabilidade | Gravação não atômica | `config.py:105-110` | 🟢 |
+| Confiabilidade | Gravação não atômica | `config.py:116-121` | 🟢 |
 | Privacidade | Configuração só local | `config.py` | 🟢 |
 | Usabilidade | Tradução parcial declarada | `i18n.py:1-6` | 🟢 |
 

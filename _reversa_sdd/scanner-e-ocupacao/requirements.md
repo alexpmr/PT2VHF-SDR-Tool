@@ -21,11 +21,11 @@ Três formas de procurar atividade: o **scanner espectral** (FFT em segmentos, m
 - Escuta: para no detector de maior SNR fora de lockout e cooldown; mantém enquanto o nível > piso + 0,7 × SNR; retoma após `resume_s` = 2 s sem atividade ou `max_listen_s` (0 = sem limite); cooldown de 8 s por frequência. 🟢 `scanner.py:126-131,248-262,305-314`
 - Prioridade: a cada `priority_interval_s` = 3 s, mede o canal prioritário (no segmento atual se couber em 85% da faixa, senão salta para p + fs/8); se ativo, escuta. 🟢 `scanner.py:291-299,316-325`
 - Presets de faixa: aviação VHF (AM), marítimo, 2 m, 70 cm, VHF e UHF serviços, FRS, PMR446, PX 11 m, radiossondas, FM broadcast (resolução 100 kHz, WFM, SNR 15) e ondas curtas 49/31/25/19 m (AM, "Requer HF"). 🟢 `scanner.py:21-37`
-- Varredura de memórias: exige receptor ligado; se o squelch estiver aberto (≤ −150), aplica o squelch automático e começa 0,7 s depois. Usa a categoria escolhida, ou os favoritos, ou todas, sem os `skip_scan`. 🟢 `ui/main_window.py:1233-1250`
-- Varredura de faixa por passo: no máximo 20 000 canais. 🟢 `ui/main_window.py:1251-1256`
-- Na varredura de memórias: espera o `dwell`; squelch aberto segura; após fechar, espera `resume` s (0 = fica parado). 🟢 `ui/main_window.py:1270-1291`
-- Squelch automático: mede ~0,5 s e põe o limiar 6 dB acima do quartil inferior (o comentário diz mediana). 🟢 `ui/main_window.py:1034-1047`. 🟡 Divergência entre comentário e código.
-- Ocupação: só acertos do scanner contam; 1 contagem por minuto por bin de 12,5 kHz; janela de 24 horas; frequência válida 24 kHz–2 GHz; arquivo `ocupacao_24h.json` gravado de forma atômica no máximo a cada 20 s e ao fechar. 🟢 `occupancy.py`, `ui/main_window.py:2053-2069,2358`
+- Varredura de memórias: exige receptor ligado; se o squelch estiver aberto (≤ −150), aplica o squelch automático e começa 0,7 s depois. Usa a categoria escolhida, ou os favoritos, ou todas, sem os `skip_scan`. 🟢 `ui/main_window.py:1484-1501`
+- Varredura de faixa por passo: no máximo 20 000 canais. 🟢 `ui/main_window.py:1502-1507`
+- Na varredura de memórias: espera o `dwell`; squelch aberto segura; após fechar, espera `resume` s (0 = fica parado). 🟢 `ui/main_window.py:1521-1542`
+- Squelch automático: mede ~0,5 s e põe o limiar 6 dB acima do quartil inferior (o comentário diz mediana). 🟢 `ui/main_window.py:1273-1286`. 🟡 Divergência entre comentário e código.
+- Ocupação: só acertos do scanner contam; 1 contagem por minuto por bin de 12,5 kHz; janela de 24 horas; frequência válida 24 kHz–2 GHz; arquivo `ocupacao_24h.json` gravado de forma atômica no máximo a cada 20 s e ao fechar. 🟢 `occupancy.py`, `ui/main_window.py:2434-2450,2753`
 - A ocupação mede detecções, não ocupação contínua. 🟢 CHANGELOG 0.7.0
 
 ## Requisitos Funcionais
@@ -48,7 +48,7 @@ Três formas de procurar atividade: o **scanner espectral** (FFT em segmentos, m
 |------|--------------------|---------------------|-----------|
 | Performance | ~640 canais/s a 1,2 MS/s com FFT | CHANGELOG 0.2.0, `scanner.py:channels_per_second` | 🟢 |
 | Persistência | Escrita atômica (`.tmp` + `replace`) da ocupação | `occupancy.py:85-100` | 🟢 |
-| Limite | Faixa por passo ≤ 20 000 canais | `ui/main_window.py:1253` | 🟢 |
+| Limite | Faixa por passo ≤ 20 000 canais | `ui/main_window.py:1504` | 🟢 |
 
 ## Critérios de Aceitação
 

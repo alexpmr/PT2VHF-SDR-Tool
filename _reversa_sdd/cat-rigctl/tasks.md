@@ -23,7 +23,7 @@
   - Critério de pronto: nenhuma escrita automática
   - Confiança: 🟢
 - [ ] T-05, `_cat_received` com faixa e suporte da fonte
-  - Origem no legado: `pt2vhf/ui/main_window.py:1523-1534`
+  - Origem no legado: `pt2vhf/ui/main_window.py:1882-1893`
   - Critério de pronto: frequência fora da faixa não sintoniza
   - Confiança: 🟢
 - [ ] T-06, Persistência `cat_host`, `cat_port`, `cat_auto_sync`

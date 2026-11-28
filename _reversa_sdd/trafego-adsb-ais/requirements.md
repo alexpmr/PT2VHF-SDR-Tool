@@ -11,15 +11,15 @@ Mostra aeronaves (ADS-B), navios (AIS) e radiossondas de telemetria externa a pa
 - Exportar CSV, mapa HTML, GPX e KML. 🟢
 
 ## Regras de Negócio
-- Nenhuma conexão a servidores públicos e nenhum software externo é executado; só arquivos locais. 🟢 `traffic.py:1-6,248-249`
-- ADS-B: velocidade em nós → km/h (×1,852), altitude em pés → metros (×0,3048), preferindo `alt_geom` a `alt_baro`; descarta aeronaves sem posição, com `seen_pos` < 0 ou > 120 s, ou com `hex` vazio ou > 12 caracteres; carimbo = `now − seen_pos`. 🟢 `traffic.py:55-88`
-- Sondas: aceita `{sondes}`, `{telemetry}`, objeto único ou lista; campos alternativos (`lat`/`latitude`, `id`/`serial`/`sonde_id`, `vel_v`/`ascent_rate` etc.); fase subida se vertical > 0,3 m/s, descida se < −0,3. 🟢 `traffic.py:91-133`
-- AIS: aceita `!AIVDM`, `!AIVDO`, `!BSVDM`; checksum NMEA verificado; mensagens em até 9 fragmentos; mais de 100 fragmentos pendentes zera o buffer; velocidade 1023 e rumo 3600 = indisponível; posição fora de ±181°/±91° descartada. 🟢 `traffic.py:161-238`
-- AIS lê só os últimos 2 MB do arquivo (descarta a 1ª linha parcial); JSON maior que 8 MB é recusado com orientação para rotacionar o arquivo. 🟢 `traffic.py:248-271`
-- `Track` valida coordenadas (finitas e dentro dos limites). 🟢 `traffic.py:22-44`
-- O painel guarda até 5000 posições de histórico. 🟢 `ui/traffic_panel.py:130`
-- Mapa HTML usa Leaflet 1.9.4 (unpkg) e tiles OSM; texto escapado; GPX e KML com escape XML. 🟢 `traffic.py:282-360`
-- `TrafficFeedsPanel` (painel agrupado) existe mas não está ligado à janela; os painéis em uso são `SourceTab` ADS-B, AIS e Sonda. 🟢 `ui/traffic_panel.py:191`, `ui/main_window.py:159-173`
+- Nenhuma conexão a servidores públicos e nenhum software externo é executado; só arquivos locais. 🟢 `traffic.py:1-8,250-251`
+- ADS-B: velocidade em nós → km/h (×1,852), altitude em pés → metros (×0,3048), preferindo `alt_geom` a `alt_baro`; descarta aeronaves sem posição, com `seen_pos` < 0 ou > 120 s, ou com `hex` vazio ou > 12 caracteres; carimbo = `now − seen_pos`. 🟢 `traffic.py:57-90`
+- Sondas: aceita `{sondes}`, `{telemetry}`, objeto único ou lista; campos alternativos (`lat`/`latitude`, `id`/`serial`/`sonde_id`, `vel_v`/`ascent_rate` etc.); fase subida se vertical > 0,3 m/s, descida se < −0,3. 🟢 `traffic.py:93-135`
+- AIS: aceita `!AIVDM`, `!AIVDO`, `!BSVDM`; checksum NMEA verificado; mensagens em até 9 fragmentos; mais de 100 fragmentos pendentes zera o buffer; velocidade 1023 e rumo 3600 = indisponível; posição fora de ±181°/±91° descartada. 🟢 `traffic.py:163-240`
+- AIS lê só os últimos 2 MB do arquivo (descarta a 1ª linha parcial); JSON maior que 8 MB é recusado com orientação para rotacionar o arquivo. 🟢 `traffic.py:250-273`
+- `Track` valida coordenadas (finitas e dentro dos limites). 🟢 `traffic.py:24-46`
+- O painel guarda até 5000 posições de histórico. 🟢 `ui/traffic_panel.py:160`
+- Mapa HTML usa Leaflet 1.9.4 (unpkg) e tiles OSM; texto escapado; GPX e KML com escape XML. 🟢 `traffic.py:284-362`
+- `TrafficFeedsPanel` (painel agrupado) existe mas não está ligado à janela; os painéis em uso são `SourceTab` ADS-B, AIS e Sonda. 🟢 `ui/traffic_panel.py:236`, `ui/main_window.py:171-188`
 - Pedidos do backlog: decodificadores ADS-B (1090 MHz) e ACARS (131,550/131,725/131,825 MHz AM) embarcados. A memória do projeto registra modos embarcados publicados na v1.0.7, mas **não existem nesta branch** (v0.13.3). 🔴
 
 ## Requisitos Funcionais
@@ -38,10 +38,10 @@ Mostra aeronaves (ADS-B), navios (AIS) e radiossondas de telemetria externa a pa
 
 | Tipo | Requisito inferido | Evidência no código | Confiança |
 |------|--------------------|---------------------|-----------|
-| Responsividade | Lê só a cauda de 2 MB do AIS | `traffic.py:253-262` | 🟢 |
-| Limite | JSON até 8 MB | `traffic.py:263-264` | 🟢 |
-| Privacidade | Nenhuma conexão externa | `traffic.py:5` | 🟢 |
-| Segurança | Escape HTML/XML nas exportações | `traffic.py:282-360` | 🟢 |
+| Responsividade | Lê só a cauda de 2 MB do AIS | `traffic.py:255-264` | 🟢 |
+| Limite | JSON até 8 MB | `traffic.py:265-266` | 🟢 |
+| Privacidade | Nenhuma conexão externa | `traffic.py:7` | 🟢 |
+| Segurança | Escape HTML/XML nas exportações | `traffic.py:284-362` | 🟢 |
 
 ## Critérios de Aceitação
 

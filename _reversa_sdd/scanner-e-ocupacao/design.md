@@ -19,7 +19,7 @@ Estados do scanner em `state-machines.md` §2.
 1. `start` calcula os segmentos e chama `_next_segment` → `_goto_center` → `engine.set_center` → `settle`. 🟢
 2. Cada linha de espectro (no tick da UI) vai para `feed`; linhas de outro centro são descartadas. 🟢
 3. `settle` conta linhas; `dwell` acumula max-hold; ao fim, `_finish_dwell` detecta, atualiza acertos e decide entre prioridade, escuta ou próximo segmento. 🟢
-4. A UI transforma eventos em linhas da tabela, marcadores no waterfall e registros de ocupação. 🟢 `ui/main_window.py:2053-2069`
+4. A UI transforma eventos em linhas da tabela, marcadores no waterfall e registros de ocupação. 🟢 `ui/main_window.py:2434-2450`
 5. Varredura de memórias: `QTimer` chama `_scan_tick`, que usa `status["sq_open"]`. 🟢
 
 ## Fluxos Alternativos
@@ -50,5 +50,5 @@ Contadores `sweeps` e `channels_per_second`; flag `SCAN` no LCD. 🟢
 
 ## Riscos e Lacunas
 - 🟡 O comentário do squelch automático diz mediana, mas o código usa o quartil inferior.
-- 🟢 O OTA é adiado enquanto o scanner ou a varredura de memórias rodam (`ui/main_window.py:1450-1453`, ver `atualizacao-ota`) [Revisão: 🟡→🟢].
+- 🟢 O OTA é adiado enquanto o scanner ou a varredura de memórias rodam (`ui/main_window.py:1702-1705`, ver `atualizacao-ota`) [Revisão: 🟡→🟢].
 - 🔴 Desempenho real de detecção com RF real e antenas diferentes não está documentado.

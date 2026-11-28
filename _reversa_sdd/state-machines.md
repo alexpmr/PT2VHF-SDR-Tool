@@ -4,7 +4,7 @@ Extraídas pelo Detetive a partir do código da branch `claude/project-thread-hz
 Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna.
 
 ## 1. Fonte RTL-SDR: saúde da recepção 🟢
-`pt2vhf/sources/rtlsdr_source.py:183,478-503` (`status`: ok | recovering | failed)
+`pt2vhf/sources/rtlsdr_source.py:230,630-655` (`status`: ok | recovering | failed)
 
 ```mermaid
 stateDiagram-v2
@@ -77,7 +77,7 @@ stateDiagram-v2
 Variante `single_file` (VOX de sessão): todas as transmissões vão para um único arquivo `_VOX`; trechos curtos não geram evento, mas o arquivo não é apagado.
 
 ## 5. Timeshift (voltar no tempo) 🟢
-`pt2vhf/engine.py:236-269,360-367`
+`pt2vhf/engine.py:256-289,386-393`
 
 ```mermaid
 stateDiagram-v2
@@ -102,7 +102,7 @@ stateDiagram-v2
 ```
 
 ## 7. Atualização OTA (UpdateController) 🟢
-`pt2vhf/ui/assist_panels.py:196-330`, `pt2vhf/updater.py`
+`pt2vhf/ui/assist_panels.py:196-337`, `pt2vhf/updater.py`
 
 ```mermaid
 stateDiagram-v2
@@ -126,7 +126,7 @@ stateDiagram-v2
 🔴 O fluxo ponta a ponta no Windows real não está homologado (P0 do BACKLOG).
 
 ## 8. Receptor RS41 🟢/🔴
-`pt2vhf/sonde_rx.py:113-330`
+`pt2vhf/sonde_rx.py:174-391`
 
 ```mermaid
 stateDiagram-v2

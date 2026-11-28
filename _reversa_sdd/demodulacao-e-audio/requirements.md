@@ -24,7 +24,7 @@ Converte o IQ da fonte em áudio de 48 kHz para o modo escolhido (NFM, WFM, AM, 
 - Volume aplicado como `volume × 2` antes do limitador suave (limiar 0,9). 🟢 `dsp/receiver.py:181`, `audiofx.py:156`
 - Equalizador de 8 bandas (100 Hz a 12 kHz) com presets Plano, Voz (SSB/FM), Voz clara, Graves, Música (WFM) e Telefonia. 🟢 `dsp/audiofx.py:9-19`
 - Redução de ruído espectral: STFT de 512 com hop de 256, sobre-subtração 1,5, latência de 1 quadro. 🟢 `dsp/audiofx.py:104-155`
-- Máximo de 4 receptores extras; só soam se estiverem dentro de 0,9·fs/2 do centro; mistura com `tanh`. 🟢 `engine.py:272-277,388-399`
+- Máximo de 4 receptores extras; só soam se estiverem dentro de 0,9·fs/2 do centro; mistura com `tanh`. 🟢 `engine.py:292-297,414-425`
 - Saída de áudio: prime de 150 ms, teto de 500 ms (descarta o mais antigo); underrun zera o restante e volta a encher. 🟢 `audio.py:30-103`
 - Sem placa de som, a recepção continua; `available = False` e `error` guarda o motivo. 🟢 `audio.py:50-61`
 
@@ -49,9 +49,9 @@ Converte o IQ da fonte em áudio de 48 kHz para o modo escolhido (NFM, WFM, AM, 
 | Tipo | Requisito inferido | Evidência no código | Confiança |
 |------|--------------------|---------------------|-----------|
 | Performance | Latência de áudio de 150 ms, teto de 500 ms | `audio.py:36-41` | 🟢 |
-| Performance | CPU medida como fração do tempo real do bloco | `engine.py:455` | 🟢 |
-| Disponibilidade | Exceção na DSP é registrada e o loop continua | `engine.py:451-454` | 🟢 |
-| Disponibilidade | Falha de ouvinte de áudio não derruba a cadeia | `engine.py:113-117` | 🟢 |
+| Performance | CPU medida como fração do tempo real do bloco | `engine.py:481` | 🟢 |
+| Disponibilidade | Exceção na DSP é registrada e o loop continua | `engine.py:477-480` | 🟢 |
+| Disponibilidade | Falha de ouvinte de áudio não derruba a cadeia | `engine.py:119-123` | 🟢 |
 
 ## Critérios de Aceitação
 

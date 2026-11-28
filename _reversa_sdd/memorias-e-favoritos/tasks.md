@@ -7,19 +7,19 @@
 ## Tarefas
 
 - [ ] T-01, `Band`, `BAND_PLAN` e `band_for`
-  - Origem no legado: `pt2vhf/memory.py:12-52`
+  - Origem no legado: `pt2vhf/memory.py:12-62`
   - Critério de pronto: 145,5 MHz → "2 m"; 300 MHz → None
   - Confiança: 🟢
 - [ ] T-02, `MemoryChannel` e `MemoryBank` com JSON
-  - Origem no legado: `pt2vhf/memory.py:54-165`
+  - Origem no legado: `pt2vhf/memory.py:64-188`
   - Critério de pronto: ida e volta preserva todos os campos
   - Confiança: 🟢
 - [ ] T-03, Gravação atômica e load tolerante a JSON corrompido
-  - Origem no legado: dívida D4 (`memory.py:114-126`)
+  - Origem no legado: dívida D4 (`memory.py:131-143`)
   - Critério de pronto: arquivo truncado não impede a abertura e gera backup
   - Confiança: 🟡 (melhoria, não comportamento atual)
 - [ ] T-04, Importação e exportação CHIRP
-  - Origem no legado: `pt2vhf/memory.py:166-230`
+  - Origem no legado: `pt2vhf/memory.py:189-230`
   - Critério de pronto: tabela de modos e tons
   - Confiança: 🟢
 - [ ] T-05, Pacotes prontos
@@ -31,11 +31,11 @@
   - Critério de pronto: validação de nome e gravação atômica
   - Confiança: 🟢
 - [ ] T-07, Barra de favoritos e chamada de memória
-  - Origem no legado: `pt2vhf/ui/listening.py:24-95`, `ui/main_window.py:1210-1222`
+  - Origem no legado: `pt2vhf/ui/listening.py:24-119`, `ui/main_window.py:1461-1473`
   - Critério de pronto: clique chama; menu remove
   - Confiança: 🟢
 - [ ] T-08, Pilha por banda
-  - Origem no legado: `pt2vhf/ui/main_window.py:985-1015`
+  - Origem no legado: `pt2vhf/ui/main_window.py:1217-1254`
   - Critério de pronto: até 3 entradas e alternância
   - Confiança: 🟢
 - [ ] T-09, Favoritos em menu suspenso e ordenados por uso (backlog)

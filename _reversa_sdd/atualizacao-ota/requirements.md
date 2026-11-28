@@ -12,19 +12,19 @@ Verifica no site oficial `www.pt2vhf.com` se há versão nova, baixa o pacote do
 - Mostrar o resultado da atualização anterior. 🟢
 
 ## Regras de Negócio
-- Tipo: `source` se não congelado; `portable` se existir `portable.flag` ao lado do EXE ou o nome terminar em `-portable`; senão `installer`. 🟢 `updater.py:64-72`
-- Consulta: `GET https://www.pt2vhf.com/update.php?product=sdr&platform=windows-x64[&kind=…]`, `User-Agent: PT2VHF-SDR-Tool/<versão>`, sem redirecionamento, resposta até 2 MB. 🟢 `updater.py:161-179`
-- Manifesto aceito: `schema` 1, `product` "sdr", `status` "available", versão `X.Y.Z` (com `v` opcional) mais nova que a instalada. 🟢 `updater.py:130-142`
-- Pacote aceito: `kind` igual ao da instalação; URL oficial (`https`, host exato, nome `[A-Za-z0-9_.-]+.exe`, caminho `/downloads/sdr-tool/<nome>` ou `/download.php?product=sdr&file=<nome>`, sem credenciais, fragmento ou `%`); `size` inteiro em 1 B–600 MB; `sha256` com 64 hex minúsculos. 🟢 `updater.py:75-93,143-158`
-- Versão nova sem pacote válido: botão "Versão X · OTA indisponível" com o motivo; **nunca abre o navegador como substituto** (desde v0.13.3). 🟢 `ui/assist_panels.py:266-280`
-- Download: único redirecionamento permitido é site → `github.com/alexpmr/PT2VHF-SDR-Tool/releases/download/vX.Y.Z/<nome>` → CDN de assets do GitHub. `Content-Length` divergente, excesso de bytes, tamanho final ou SHA-256 diferente apagam o arquivo e abortam. 🟢 `updater.py:101-127,182-220`
-- Verificação automática 12 s após abrir e a cada 6 h; manual pelo botão de versão ou menu. Código-fonte não verifica sozinho. 🟢 `ui/main_window.py:665-668`, `ui/assist_panels.py:224-226`
-- Com `auto_update` (padrão True): instala sozinho se o programa estiver livre; ocupado (gravação, transmissão sendo gravada, scanner, varredura de memórias, replay, diálogo modal) adia e tenta a cada 60 s. 🟢 `ui/assist_panels.py:290-303`, `ui/main_window.py:1441-1457`
-- Falha de download marca `update_failed` e não tenta a mesma versão automaticamente por 6 h. 🟢 `ui/assist_panels.py:200,294-296,366`
-- Sem `auto_update`: pergunta "Atualizar agora / Depois"; "Depois" adia 24 h a mesma versão (`update_prompt_snooze`); espera diálogos modais (5 s). 🟢 `ui/assist_panels.py:305-330`
-- Aplicar só em Windows congelado: copia `apply-update.ps1` para junto do pacote e o inicia destacado (`-WaitPid`, `-Mode Setup|Portable`); o programa fecha (saída forçada após 8 s). 🟢 `updater.py:236-255`, `ui/main_window.py:1459-1465`
+- Tipo: `source` se não congelado; `portable` se existir `portable.flag` ao lado do EXE ou o nome terminar em `-portable`; senão `installer`. 🟢 `updater.py:66-78`
+- Consulta: `GET https://www.pt2vhf.com/update.php?product=sdr&platform=windows-x64[&kind=…]`, `User-Agent: PT2VHF-SDR-Tool/<versão>`, sem redirecionamento, resposta até 2 MB. 🟢 `updater.py:167-185`
+- Manifesto aceito: `schema` 1, `product` "sdr", `status` "available", versão `X.Y.Z` (com `v` opcional) mais nova que a instalada. 🟢 `updater.py:136-148`
+- Pacote aceito: `kind` igual ao da instalação; URL oficial (`https`, host exato, nome `[A-Za-z0-9_.-]+.exe`, caminho `/downloads/sdr-tool/<nome>` ou `/download.php?product=sdr&file=<nome>`, sem credenciais, fragmento ou `%`); `size` inteiro em 1 B–600 MB; `sha256` com 64 hex minúsculos. 🟢 `updater.py:81-99,149-164`
+- Versão nova sem pacote válido: botão "Versão X · OTA indisponível" com o motivo; **nunca abre o navegador como substituto** (desde v0.13.3). 🟢 `ui/assist_panels.py:273-287`
+- Download: único redirecionamento permitido é site → `github.com/alexpmr/PT2VHF-SDR-Tool/releases/download/vX.Y.Z/<nome>` → CDN de assets do GitHub. `Content-Length` divergente, excesso de bytes, tamanho final ou SHA-256 diferente apagam o arquivo e abortam. 🟢 `updater.py:107-133,188-226`
+- Verificação automática 12 s após abrir e a cada 6 h; manual pelo botão de versão ou menu. Código-fonte não verifica sozinho. 🟢 `ui/main_window.py:734-737`, `ui/assist_panels.py:229-231`
+- Com `auto_update` (padrão True): instala sozinho se o programa estiver livre; ocupado (gravação, transmissão sendo gravada, scanner, varredura de memórias, replay, diálogo modal) adia e tenta a cada 60 s. 🟢 `ui/assist_panels.py:297-310`, `ui/main_window.py:1693-1709`
+- Falha de download marca `update_failed` e não tenta a mesma versão automaticamente por 6 h. 🟢 `ui/assist_panels.py:200,301-303,373`
+- Sem `auto_update`: pergunta "Atualizar agora / Depois"; "Depois" adia 24 h a mesma versão (`update_prompt_snooze`); espera diálogos modais (5 s). 🟢 `ui/assist_panels.py:312-337`
+- Aplicar só em Windows congelado: copia `apply-update.ps1` para junto do pacote e o inicia destacado (`-WaitPid`, `-Mode Setup|Portable`); o programa fecha (saída forçada após 8 s). 🟢 `updater.py:244-350`, `ui/main_window.py:1711-1725`
 - Auxiliar: Setup roda `/VERYSILENT … /LOG`; Portable faz backup `.previous`, até 10 tentativas de cópia e restaura em falha; nunca toca `%APPDATA%`; grava `ok|erro`, versão e detalhe em `%TEMP%\PT2VHF-SDR-Tool-update-result.txt` e reabre o programa. 🟢 `scripts/apply-update.ps1`
-- Na abertura, o resultado é lido, apagado e mostrado. 🟢 `updater.py:258-270`, `ui/assist_panels.py:379-391`
+- Na abertura, o resultado é lido, apagado e mostrado. 🟢 `updater.py:352-270`, `ui/assist_panels.py:452-464`
 - 🟡 A chave `check_updates` (DEFAULTS, padrão True) não é lida por ninguém; a que vale é `auto_update`, fora de DEFAULTS (dívida D8).
 
 ## Requisitos Funcionais
@@ -45,11 +45,11 @@ Verifica no site oficial `www.pt2vhf.com` se há versão nova, baixa o pacote do
 
 | Tipo | Requisito inferido | Evidência no código | Confiança |
 |------|--------------------|---------------------|-----------|
-| Segurança | Origem única HTTPS, sem redirecionamento livre | `updater.py:75-127` | 🟢 |
-| Segurança | Integridade por SHA-256 publicado no próprio site (sem assinatura de código) | `updater.py:216-219` | 🟡 |
-| Segurança | `-ExecutionPolicy Bypass` no auxiliar | `updater.py:231` | 🟢 |
-| Disponibilidade | Programa atual nunca é alterado se a verificação falha | `updater.py:212-219` | 🟢 |
-| Responsividade | Rede em threads; UI por sinais | `ui/assist_panels.py:228-234,344-350` | 🟢 |
+| Segurança | Origem única HTTPS, sem redirecionamento livre | `updater.py:81-133` | 🟢 |
+| Segurança | Integridade por SHA-256 publicado no próprio site (sem assinatura de código) | `updater.py:222-225` | 🟡 |
+| Segurança | `-ExecutionPolicy Bypass` no auxiliar | `updater.py:238` | 🟢 |
+| Disponibilidade | Programa atual nunca é alterado se a verificação falha | `updater.py:218-225` | 🟢 |
+| Responsividade | Rede em threads; UI por sinais | `ui/assist_panels.py:233-239,351-357` | 🟢 |
 
 ## Critérios de Aceitação
 

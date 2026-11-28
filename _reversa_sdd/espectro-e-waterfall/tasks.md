@@ -11,23 +11,23 @@
   - Critério de pronto: tom em +100 kHz aparece no bin certo
   - Confiança: 🟢
 - [ ] T-02, Produção de linhas na engine por `wf_speed`
-  - Origem no legado: `pt2vhf/engine.py:349-356`
+  - Origem no legado: `pt2vhf/engine.py:369-377`
   - Critério de pronto: 20 linhas/s com `wf_speed = 20`
   - Confiança: 🟢
 - [ ] T-03, Widget com espectro, cascata, eixo em MHz e paletas
-  - Origem no legado: `pt2vhf/ui/waterfall.py:19-130`
+  - Origem no legado: `pt2vhf/ui/waterfall.py:22-175`
   - Critério de pronto: 6 paletas e eixo legível
   - Confiança: 🟢
 - [ ] T-04, `add_line` com redução, deslocamento de histórico, média e pico
-  - Origem no legado: `pt2vhf/ui/waterfall.py:219-284`
+  - Origem no legado: `pt2vhf/ui/waterfall.py:449-506`
   - Critério de pronto: mudança de centro desloca as colunas
   - Confiança: 🟢
 - [ ] T-05, Clique, duplo clique, arraste da banda passante e pan
-  - Origem no legado: `pt2vhf/ui/waterfall.py:287-400`, `pt2vhf/ui/main_window.py:1635-1712`
+  - Origem no legado: `pt2vhf/ui/waterfall.py:509-400`, `pt2vhf/ui/main_window.py:1994-2071`
   - Critério de pronto: `tests/test_waterfall_click_to_tune.py` passa
   - Confiança: 🟢
 - [ ] T-06, Níveis manual e automático, atalho Ctrl+L
-  - Origem no legado: `pt2vhf/ui/waterfall.py:133-149`, `ui/main_window.py:684,1984`
+  - Origem no legado: `pt2vhf/ui/waterfall.py:178-195`, `ui/main_window.py:753,2364`
   - Critério de pronto: percentis aplicados
   - Confiança: 🟢
 - [ ] T-07, Auto de níveis contínuo (backlog)

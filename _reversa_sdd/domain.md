@@ -59,7 +59,7 @@ Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna (precisa de v
 
 ### 2.2 DSP e demodulação
 - 🟢 Taxa de entrada deve ser múltiplo de 240 kHz (`dsp/receiver.py:57`).
-- 🟢 De-ênfase WFM padrão 75 µs (Américas), configurável para 50 µs em `wfm_deemph_us` (`dsp/receiver.py:63`, `ui/main_window.py:820,1021`, `ui/panels.py:289`).
+- 🟢 De-ênfase WFM padrão 75 µs (Américas), configurável para 50 µs em `wfm_deemph_us` (`dsp/receiver.py:63`, `ui/main_window.py:1026,1260`, `ui/panels.py:414`).
 - 🟢 AGC só em AM/USB/LSB/CW/DSB/RAW; NFM usa ganho fixo 0,5 (`dsp/receiver.py:121`).
 - 🟢 Squelch: −150 dBFS = sempre aberto; histerese 3 dB; cauda 0,25 s (`dsp/demod.py:146`).
 - 🟢 S-meter: S9 = −93 dBm, 6 dB por unidade S, dBm = dBFS − 45 + calibração (`dsp/demod.py:dbfs_to_s_units`). 🔴 Offset nominal, não calibrado em RF real.
@@ -68,15 +68,15 @@ Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna (precisa de v
 - 🟢 AUTO só aplica com confiança ≥ 0,55 e se a seleção não mudou nesse meio tempo (`ui/main_window.py:_auto_result`).
 
 ### 2.3 Engine
-- 🟢 Comandos da UI são executados entre blocos, na thread DSP (`engine.py:171`).
-- 🟢 Novo centro = VFO + fs/8 quando fs ≥ 900 kHz (`engine.py:219`).
-- 🟢 Máximo de 4 receptores extras (`engine.py:273`).
-- 🟢 AFSK/DTMF/CTCSS só rodam em NFM (`engine.py:403`).
-- 🟢 Tone squelch silencia se o CTCSS medido difere mais de 1 Hz do configurado (`engine.py:407`).
-- 🟢 Gravação IQ VOX: grava enquanto o squelch está aberto e até 1,5 s depois (`engine.py:341`).
+- 🟢 Comandos da UI são executados entre blocos, na thread DSP (`engine.py:177`).
+- 🟢 Novo centro = VFO + fs/8 quando fs ≥ 900 kHz (`engine.py:226`).
+- 🟢 Máximo de 4 receptores extras (`engine.py:293`).
+- 🟢 AFSK/DTMF/CTCSS só rodam em NFM (`engine.py:429`).
+- 🟢 Tone squelch silencia se o CTCSS medido difere mais de 1 Hz do configurado (`engine.py:433`).
+- 🟢 Gravação IQ VOX: grava enquanto o squelch está aberto e até 1,5 s depois (`engine.py:361`).
 - 🟢 VOX de áudio: pré-gravação 0,5 s, cauda 1,5 s, mínimo 1 s (abaixo disso apaga), máximo 300 s; troca de frequência fecha o arquivo (`audio.py:ActivityRecorder`).
 - 🟢 Saída de áudio: prime de 150 ms, teto de 500 ms; underrun volta a encher (`audio.py:AudioOutput`).
-- 🟢 Timeshift int8, 20 s por padrão, guarda o centro de cada trecho; replay volta ao vivo ao alcançar o presente (`timeshift.py`, `engine.py:360`).
+- 🟢 Timeshift int8, 20 s por padrão, guarda o centro de cada trecho; replay volta ao vivo ao alcançar o presente (`timeshift.py`, `engine.py:386`).
 
 ### 2.4 Scanner e ocupação
 - 🟢 A decisão de acerto é por SNR no espectro, não pelo squelch (`scanner.py:1`).
@@ -116,11 +116,11 @@ Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna (precisa de v
 - 🟢 Web: só GET; ver `permissions.md`. Áudio PCM 16 kHz, fila de 40 blocos por ouvinte (`webserver.py:AudioHub`).
 - 🟢 CAT: comandos `f`, `m`, `F`, `M`; sem PTT (`rigctl.py`).
 - 🟢 OTA: manifesto sem redirect; pacote em www.pt2vhf.com; redirect só para a release GitHub da versão; tamanho e SHA-256 obrigatórios (`updater.py`).
-- 🟢 OTA adiada durante gravação, scanner, varredura de memórias e replay (`ui/main_window.py:1441`).
+- 🟢 OTA adiada durante gravação, scanner, varredura de memórias e replay (`ui/main_window.py:1693`).
 - 🔴 OTA em campo registrada como falhando (CLAUDE.md, BACKLOG P0).
 
 ### 2.10 Interface e aplicação
-- 🟢 Sintonia limitada a 24 kHz–1766 MHz, inclusive para SoapySDR (`ui/main_window.py:851,1525`). 🟡 Limite do RTL aplicado a outras fontes.
+- 🟢 Sintonia limitada a 24 kHz–1766 MHz, inclusive para SoapySDR (`ui/main_window.py:1057,1884`). 🟡 Limite do RTL aplicado a outras fontes.
 - 🟢 Clique no waterfall só dentro do IQ adquirido, arredondado ao passo (`ui/waterfall.py:_pick_frequency`).
 - 🟢 Widgets só na thread principal; eventos da engine chegam pelo tick de 33 ms (`ui/main_window.py:_tick`).
 - 🟢 Bandas incompatíveis com a fonte ficam ocultas (v0.13.0).

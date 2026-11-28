@@ -18,11 +18,11 @@
   - Critério de pronto: critério de aceitação de falha
   - Confiança: 🟢
 - [ ] T-04, Integração na engine
-  - Origem no legado: `pt2vhf/engine.py:97-108,419-421`
+  - Origem no legado: `pt2vhf/engine.py:103-114,445-447`
   - Critério de pronto: recusa → publicação direta
   - Confiança: 🟢
 - [ ] T-05, Perfil Sinal fraco
-  - Origem no legado: `pt2vhf/ui/main_window.py:1951-1981`
+  - Origem no legado: `pt2vhf/ui/main_window.py:2312-2342`
   - Critério de pronto: restauração completa
   - Confiança: 🟢
 - [ ] T-06, Homologação com RF real (qualidade, CPU, latência)

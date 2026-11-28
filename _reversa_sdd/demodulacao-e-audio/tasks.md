@@ -35,11 +35,11 @@
   - Critério de pronto: sem placa de som, `available = False` e sem exceção
   - Confiança: 🟢
 - [ ] T-08, Receptores extras e mistura
-  - Origem no legado: `pt2vhf/engine.py:31-42,272-281,388-399`
+  - Origem no legado: `pt2vhf/engine.py:32-43,292-301,414-425`
   - Critério de pronto: limite de 4 e `in_span`
   - Confiança: 🟢
 - [ ] T-09, Distribuição de áudio (`_publish_audio`, ouvintes, `audio_tap`)
-  - Origem no legado: `pt2vhf/engine.py:109-121,430-436`
+  - Origem no legado: `pt2vhf/engine.py:115-127,456-462`
   - Critério de pronto: ouvinte com exceção não interrompe os outros
   - Confiança: 🟢
 

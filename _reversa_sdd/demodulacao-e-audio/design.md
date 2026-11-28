@@ -30,11 +30,11 @@ Por bloco IQ (`Receiver.process`, `dsp/receiver.py:141-182`):
 7. `rec_audio_raw` = limitador(sinal); `rec_audio` só com squelch aberto. 🟢
 8. Saída = 0 se fechado ou mudo; senão limitador(sinal × volume × 2). 🟢
 
-Na engine (`engine.py:326-436`): extras são somados com `tanh`; tone squelch pode zerar o áudio; RNNoise pode consumir o áudio (ver `reducao-de-ruido-neural`); senão `_publish_audio` entrega à placa, aos ouvintes e à gravação contínua. 🟢
+Na engine (`engine.py:346-462`): extras são somados com `tanh`; tone squelch pode zerar o áudio; RNNoise pode consumir o áudio (ver `reducao-de-ruido-neural`); senão `_publish_audio` entrega à placa, aos ouvintes e à gravação contínua. 🟢
 
 ## Fluxos Alternativos
-- **Extra fora da faixa:** `in_span = False` e não processado. 🟢 `engine.py:393-395`
-- **Comando que falha:** exceção registrada e o bloco segue. 🟢 `engine.py:333-336`
+- **Extra fora da faixa:** `in_span = False` e não processado. 🟢 `engine.py:419-421`
+- **Comando que falha:** exceção registrada e o bloco segue. 🟢 `engine.py:353-356`
 - **Underrun:** completa com zeros, `underruns += 1`, volta a encher até 150 ms. 🟢 `audio.py:99-103`
 - **Excesso de áudio (clock da placa mais lento):** descarta o mais antigo acima de 500 ms. 🟢 `audio.py:77-79`
 
@@ -51,7 +51,7 @@ Na engine (`engine.py:326-436`): extras são somados com `tanh`; tone squelch po
 | Decoders recebem o áudio bruto, antes de AGC e squelch | `dsp/receiver.py:159,168` | 🟢 |
 | Gravação independe de volume e mudo | `dsp/receiver.py:176-178` | 🟢 |
 | Buffer de áudio compensa diferença de clock descartando ou preenchendo | `audio.py:30-34` | 🟢 |
-| Comandos da UI como closures executadas na thread DSP | `engine.py:171,329-336` | 🟢 |
+| Comandos da UI como closures executadas na thread DSP | `engine.py:177,349-356` | 🟢 |
 
 ## Estado Interno
 - `Receiver`: `offset_hz`, `mode`, `low`, `high`, `cw_pitch`, `volume`, `muted`, `signal_db`, filtros e demodulador reconstruídos em `_build_mode`. 🟢
@@ -59,7 +59,7 @@ Na engine (`engine.py:326-436`): extras são somados com `tanh`; tone squelch po
 - `AudioOutput`: deque de blocos, `_fill`, `_primed`, `underruns`. 🟢
 
 ## Observabilidade
-- `status["cpu"]` com média exponencial (0,9/0,1). 🟢 `engine.py:455`
+- `status["cpu"]` com média exponencial (0,9/0,1). 🟢 `engine.py:481`
 - `AudioOutput.underruns` e `error`. 🟢
 - `log.exception` em comandos, ouvintes e DSP. 🟢
 

@@ -16,8 +16,8 @@ Aplica RNNoise (pyrnnoise) ao áudio de fonia demodulado, numa thread própria e
 - Saída = força × tratado + (1 − força) × original, limitada a ±1; força entre 0 e 1 (padrão 0,8). 🟢 `neural_audio.py:38,104-106`
 - Backend indisponível ou falha: o áudio original segue, um evento `neural_error` é emitido e o backend é desligado para o resto da sessão do worker. 🟢 `neural_audio.py:109-140`
 - Backend que devolve número de amostras diferente é tratado como falha (preserva o relógio). 🟢 `neural_audio.py:100-103`
-- Se o worker recusa o bloco, a engine publica o áudio direto. 🟢 `engine.py:419-421`
-- Perfil "Sinal fraco": liga NB e NR (força ≥ 24), AGC lento e, se o backend existe e o modo é de voz, RNNoise; ao desligar restaura todos os controles anteriores. 🟢 `ui/main_window.py:1951-1981`
+- Se o worker recusa o bloco, a engine publica o áudio direto. 🟢 `engine.py:445-447`
+- Perfil "Sinal fraco": liga NB e NR (força ≥ 24), AGC lento e, se o backend existe e o modo é de voz, RNNoise; ao desligar restaura todos os controles anteriores. 🟢 `ui/main_window.py:2312-2342`
 - Config: `neural_audio`, `neural_strength`. 🟢
 - 🔴 Qualidade, CPU e latência com RF real não homologadas.
 

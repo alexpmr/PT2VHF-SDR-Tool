@@ -11,7 +11,7 @@
   - Critério de pronto: arquivo legível com taxa e canais certos
   - Confiança: 🟢
 - [ ] T-02, Gravação contínua de áudio e IQ na engine, com nomes padronizados
-  - Origem no legado: `pt2vhf/engine.py:290-324`
+  - Origem no legado: `pt2vhf/engine.py:310-344`
   - Critério de pronto: nomes conforme `requirements.md`
   - Confiança: 🟢
 - [ ] T-03, `ActivityRecorder` com pré-gravação, cauda, mínimo, máximo e sessão única
@@ -19,7 +19,7 @@
   - Critério de pronto: critérios de aceitação de VOX
   - Confiança: 🟢
 - [ ] T-04, IQ VOX
-  - Origem no legado: `pt2vhf/engine.py:340-342,423-427`
+  - Origem no legado: `pt2vhf/engine.py:360-362,449-453`
   - Critério de pronto: IQ só com squelch aberto + 1,5 s
   - Confiança: 🟢
 - [ ] T-05, `TimeShiftBuffer` circular com centros
@@ -27,11 +27,11 @@
   - Critério de pronto: leitura com volta do índice e centro certo
   - Confiança: 🟢
 - [ ] T-06, Replay na engine e retorno ao vivo
-  - Origem no legado: `pt2vhf/engine.py:236-269,359-375`
+  - Origem no legado: `pt2vhf/engine.py:256-289,385-401`
   - Critério de pronto: eventos `replay` e `replay_end`
   - Confiança: 🟢
 - [ ] T-07, UI: botões, VOX pronto, atividade, TimeShiftBox
-  - Origem no legado: `pt2vhf/ui/main_window.py:1127-1180,1415-1435`, `ui/assist_panels.py:58-88`
+  - Origem no legado: `pt2vhf/ui/main_window.py:1366-1419,1666-1686`, `ui/assist_panels.py:58-88`
   - Critério de pronto: botões refletem o estado
   - Confiança: 🟢
 

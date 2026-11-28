@@ -35,7 +35,7 @@
 |---------|---------------------|-----------|
 | IA local e offline (ADR 013) | `live_caption.py:38-40` | 🟢 |
 | Popup só de texto | CLAUDE.md | 🟢 |
-| Legendas no áudio tratado, não no bruto | `ui/main_window.py:1907` | 🟢 |
+| Legendas no áudio tratado, não no bruto | `ui/main_window.py:2266` | 🟢 |
 
 ## Estado Interno
 Worker: `_chunks`, `_pending_samples`, `_queue`, `_model`. Transcriber: `_q`, `_model`, `error`. UI: `caption_worker`, `transcriber`, `_model_downloading`. 🟢

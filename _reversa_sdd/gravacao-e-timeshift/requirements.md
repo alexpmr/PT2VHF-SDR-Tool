@@ -10,21 +10,21 @@ Grava áudio e IQ em WAV (contínuo ou por VOX), grava transmissões por ativida
 - Buffer de timeshift com replay de 10 ou 30 s e retorno ao vivo. 🟢
 
 ## Regras de Negócio
-- Gravar exige receptor ligado; senão o botão volta a desligado. 🟢 `ui/main_window.py:1140-1143,1164-1167`
-- VOX exige squelch ativo (> −150 dBFS) ou tone squelch; senão pergunta se deve ajustar o squelch automaticamente (6 dB acima do ruído). 🟢 `ui/main_window.py:1127-1136`
-- Gravação por atividade com squelch aberto aplica o squelch automático sem perguntar. 🟢 `ui/main_window.py:1421-1423`
-- Pasta base `recordings_dir` (padrão `~/PT2VHF-Gravacoes`); VOX em `vox/`, atividade em `atividade/`. 🟢 `config.py:90`, `ui/main_window.py:1148,1423`
-- Nomes: `PT2VHF_AAAAMMDD_HHMMSS_<VFO>Hz_AF.wav` e `..._<centro>Hz_IQ.wav`; por transmissão `<AAAA-MM-DD>/HHMMSS_<f>MHz_<modo>[_VOX][_n].wav`. 🟢 `engine.py:291-309`, `audio.py:168-176`
+- Gravar exige receptor ligado; senão o botão volta a desligado. 🟢 `ui/main_window.py:1379-1382,1403-1406`
+- VOX exige squelch ativo (> −150 dBFS) ou tone squelch; senão pergunta se deve ajustar o squelch automaticamente (6 dB acima do ruído). 🟢 `ui/main_window.py:1366-1375`
+- Gravação por atividade com squelch aberto aplica o squelch automático sem perguntar. 🟢 `ui/main_window.py:1672-1674`
+- Pasta base `recordings_dir` (padrão `~/PT2VHF-Gravacoes`); VOX em `vox/`, atividade em `atividade/`. 🟢 `config.py:93`, `ui/main_window.py:1387,1674`
+- Nomes: `PT2VHF_AAAAMMDD_HHMMSS_<VFO>Hz_AF.wav` e `..._<centro>Hz_IQ.wav`; por transmissão `<AAAA-MM-DD>/HHMMSS_<f>MHz_<modo>[_VOX][_n].wav`. 🟢 `engine.py:311-329`, `audio.py:168-176`
 - WAV PCM 16 bits, valores limitados a ±1. 🟢 `audio.py:105-131`
 - Áudio gravado independe de volume e mudo. 🟢 `dsp/receiver.py:176-178`
-- `ActivityRecorder`: pré-gravação 0,5 s, cauda 1,5 s, mínimo 1 s (VOX manual usa 0,5 s), máximo 300 s; mudança de frequência > 1 Hz fecha a transmissão; curta demais é apagada (modo por arquivo) ou só não gera evento (sessão única). A duração do evento não conta a pré-gravação nem a cauda. 🟢 `audio.py:134-240`, `ui/main_window.py:1150`
-- O squelch conta como aberto para gravação só se estiver ativo e aberto e o tone squelch confere. 🟢 `engine.py:423-425`
-- IQ VOX grava enquanto o squelch está aberto e até 1,5 s depois. 🟢 `engine.py:340-342,426-427`
-- Timeshift: buffer IQ int8 (2 bytes por amostra), opções Desligado, 10, 20 (padrão), 30 e 60 s; ~48 MB para 20 s a 1,2 MS/s. 🟢 `timeshift.py`, `ui/assist_panels.py:58-88`, `config.py:82`
+- `ActivityRecorder`: pré-gravação 0,5 s, cauda 1,5 s, mínimo 1 s (VOX manual usa 0,5 s), máximo 300 s; mudança de frequência > 1 Hz fecha a transmissão; curta demais é apagada (modo por arquivo) ou só não gera evento (sessão única). A duração do evento não conta a pré-gravação nem a cauda. 🟢 `audio.py:134-240`, `ui/main_window.py:1389`
+- O squelch conta como aberto para gravação só se estiver ativo e aberto e o tone squelch confere. 🟢 `engine.py:449-451`
+- IQ VOX grava enquanto o squelch está aberto e até 1,5 s depois. 🟢 `engine.py:360-362,452-453`
+- Timeshift: buffer IQ int8 (2 bytes por amostra), opções Desligado, 10, 20 (padrão), 30 e 60 s; ~48 MB para 20 s a 1,2 MS/s. 🟢 `timeshift.py`, `ui/assist_panels.py:58-88`, `config.py:85`
 - O buffer guarda o centro de cada trecho, então o replay acompanha retunes do passado. 🟢 `timeshift.py:30-36,70-78`
-- Replay: posição = escrito − segundos × taxa, nunca antes do mais antigo; ao alcançar o presente volta ao vivo sozinho (`replay_end`). 🟢 `engine.py:247-262,363-372`
-- Mudar o tamanho do buffer apaga o conteúdo e sai do replay. 🟢 `engine.py:236-245`
-- O OTA é adiado durante gravação ou replay. 🟢 `ui/main_window.py:1441-1453`
+- Replay: posição = escrito − segundos × taxa, nunca antes do mais antigo; ao alcançar o presente volta ao vivo sozinho (`replay_end`). 🟢 `engine.py:267-282,389-398`
+- Mudar o tamanho do buffer apaga o conteúdo e sai do replay. 🟢 `engine.py:256-265`
+- O OTA é adiado durante gravação ou replay. 🟢 `ui/main_window.py:1693-1705`
 
 ## Requisitos Funcionais
 
@@ -42,7 +42,7 @@ Grava áudio e IQ em WAV (contínuo ou por VOX), grava transmissões por ativida
 
 | Tipo | Requisito inferido | Evidência no código | Confiança |
 |------|--------------------|---------------------|-----------|
-| Concorrência | Gravadores trocados sob `_lock` entre UI e DSP | `engine.py:291-316` | 🟢 |
+| Concorrência | Gravadores trocados sob `_lock` entre UI e DSP | `engine.py:311-336` | 🟢 |
 | Memória | Timeshift com 2 bytes por amostra | `timeshift.py:17` | 🟢 |
 | Privacidade | Gravações só locais; não publicar sem consentimento | CLAUDE.md | 🟢 |
 

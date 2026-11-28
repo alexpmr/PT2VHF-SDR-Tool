@@ -15,7 +15,7 @@
 
 ## Fluxo Principal
 1. O operador escolhe o arquivo do decodificador externo (`traffic_<tipo>_path`). 🟢
-2. `refresh` chama `load_traffic`; erros de arquivo aparecem no painel. 🟢 `ui/traffic_panel.py:101-130`
+2. `refresh` chama `load_traffic`; erros de arquivo aparecem no painel. 🟢 `ui/traffic_panel.py:131-160`
 3. Os registros preenchem a tabela e o histórico (até 5000). 🟢
 4. Com auto ligado, repete a cada 5 s. 🟢
 5. Exportações sob demanda. 🟢
@@ -34,8 +34,8 @@
 
 | Decisão | Evidência no código | Confiança |
 |---------|---------------------|-----------|
-| Tráfego só por arquivos externos (ADR 009) | `traffic.py:1-6` | 🟢 |
-| Decodificador AIS próprio sobre NMEA | `traffic.py:161-238` | 🟢 |
+| Tráfego só por arquivos externos (ADR 009) | `traffic.py:1-8` | 🟢 |
+| Decodificador AIS próprio sobre NMEA | `traffic.py:163-240` | 🟢 |
 
 ## Estado Interno
 `AISDecoder.fragments`, `names`, `tracks`; `SourceTab.history`; config `traffic_<tipo>_path` e `traffic_<tipo>_auto`. 🟢
@@ -44,5 +44,5 @@
 Texto de status no painel com contagem e erro. 🟢
 
 ## Riscos e Lacunas
-- 🟢 `TrafficFeedsPanel` órfão: definido em `ui/traffic_panel.py:191` e não usado em nenhum outro arquivo [Revisão: 🟡→🟢].
+- 🟢 `TrafficFeedsPanel` órfão: definido em `ui/traffic_panel.py:236` e não usado em nenhum outro arquivo [Revisão: 🟡→🟢].
 - 🔴 Divergência entre a memória do projeto (modos embarcados v1.0.7) e esta branch.

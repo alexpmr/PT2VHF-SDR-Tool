@@ -76,12 +76,12 @@ Detalhadas em [gaps.md](gaps.md). Resumo:
 | De | Para | Afirmação | Evidência |
 |----|------|-----------|-----------|
 | 🟡 | 🟢 | SoapySDR importado sob demanda | `sources/network_sources.py:121` |
-| 🟡 | 🟢 | Engine só trata `False` de `set_center_freq` | `engine.py:189,220` |
+| 🟡 | 🟢 | Engine só trata `False` de `set_center_freq` | `engine.py:195,227` |
 | 🟡 | 🟢 | RNNoise desliga o backend após falha e segue sem tratamento | `neural_audio.py:131-138` |
-| 🟡 | 🟢 | `SatellitePanel` fora das abas | `ui/main_window.py:272,618` |
-| 🟡 | 🟢 | `TrafficFeedsPanel` órfão | `ui/traffic_panel.py:191` |
-| 🟡 | 🟢 | OTA adiado durante scanner e varredura | `ui/main_window.py:1450-1453` |
-| 🟡 | 🟢 | Painéis de memórias em `panels.py` | `ui/panels.py:571,636` |
-| 🟡 | 🟢 | Faixa do CAT é a dívida D3 | `ui/main_window.py:1525` |
-| 🟡 | 🟢 (corrigido) | `app.py` não baixa modelos; só confere o empacotamento no autoteste | `app.py:166-172` |
-| 🟡 | 🟢 (corrigido) | Painel do scanner fica em `ui/listening.py`, não em `panels.py` | `ui/listening.py:170` |
+| 🟡 | 🟢 | `SatellitePanel` fora das abas | `ui/main_window.py:300,675` |
+| 🟡 | 🟢 | `TrafficFeedsPanel` órfão | `ui/traffic_panel.py:236` |
+| 🟡 | 🟢 | OTA adiado durante scanner e varredura | `ui/main_window.py:1702-1705` |
+| 🟡 | 🟢 | Painéis de memórias em `panels.py` | `ui/panels.py:714,779` |
+| 🟡 | 🟢 | Faixa do CAT é a dívida D3 | `ui/main_window.py:1884` |
+| 🟡 | 🟢 (corrigido) | `app.py` não baixa modelos; só confere o empacotamento no autoteste | `app.py:252-258` |
+| 🟡 | 🟢 (corrigido) | Painel do scanner fica em `ui/listening.py`, não em `panels.py` | `ui/listening.py:193` |

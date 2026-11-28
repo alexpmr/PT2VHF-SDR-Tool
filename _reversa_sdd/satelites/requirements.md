@@ -20,7 +20,7 @@ Calcula a posição (azimute, elevação, distância) e o Doppler de recepção 
 - Seguir Doppler só retuna com o satélite acima do horizonte. 🟢 `ui/satellite_panel.py:164`
 - Frequência nominal na UI entre 0,001 e 1766 MHz; padrão 145,800 MHz. 🟢 `ui/satellite_panel.py:50-53`
 - Config: `sat_tle_path`, `sat_nominal_hz`, `sat_doppler_auto`. 🟢
-- O `SatellitePanel` é criado e ligado à sintonia, mas não está em nenhuma aba desde a remoção da aba Satélites (biblioteca orbital preservada). 🟢 `ui/main_window.py:272,618`, CLAUDE.md
+- O `SatellitePanel` é criado e ligado à sintonia, mas não está em nenhuma aba desde a remoção da aba Satélites (biblioteca orbital preservada). 🟢 `ui/main_window.py:300,675`, CLAUDE.md
 - Sem `sgp4` instalado: "Dependência sgp4 não instalada". 🟢 `satellites.py:23-27`
 
 ## Requisitos Funcionais

@@ -53,7 +53,7 @@ sequenceDiagram
 
 ## Decisões de design
 - Auxiliar externo em vez de autossubstituição: o EXE em uso não pode ser sobrescrito. 🟢 ADR (Detetive)
-- Sem fallback de navegador para não mascarar falha de OTA. 🟢 `ui/assist_panels.py:267-269`
+- Sem fallback de navegador para não mascarar falha de OTA. 🟢 `ui/assist_panels.py:274-276`
 
 ## Lacunas
 - 🔴 Homologação ponta a ponta no Windows real.

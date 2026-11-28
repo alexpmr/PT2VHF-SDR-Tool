@@ -31,7 +31,7 @@
   - Critério de pronto: limites de estações e pontos; escape aplicado
   - Confiança: 🟢
 - [ ] T-07, Integração na engine e na UI
-  - Origem no legado: `pt2vhf/engine.py:403-407`, `ui/main_window.py:2111-2116`
+  - Origem no legado: `pt2vhf/engine.py:429-433`, `ui/main_window.py:2503-2508`
   - Critério de pronto: só em NFM com o decoder ligado
   - Confiança: 🟢
 

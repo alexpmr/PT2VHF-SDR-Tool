@@ -27,7 +27,7 @@
   - Critério de pronto: texto com `<script>` aparece escapado
   - Confiança: 🟢
 - [ ] T-06, Integração na UI e configurações
-  - Origem no legado: `pt2vhf/ui/main_window.py:1550-1610`, `ui/settings_panel.py:104-125`
+  - Origem no legado: `pt2vhf/ui/main_window.py:1909-1969`, `ui/settings_panel.py:111-133`
   - Critério de pronto: chave só aparece na URL quando exigida
   - Confiança: 🟢
 - [ ] T-07, Teste que proíbe métodos e rotas de escrita

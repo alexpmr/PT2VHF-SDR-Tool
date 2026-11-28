@@ -22,7 +22,7 @@
 1. Na abertura, `MemoryBank(config_dir/"memorias.json")`. 🟢
 2. O painel de memórias e a barra de favoritos leem `bank.channels`. 🟢
 3. Clique num favorito → `recallRequested` → `_recall(ch)`. 🟢
-4. Edições chamam `bank.save()`; ao fechar, `cfg.save()`, `bank.save()` e `occupancy.flush(force=True)`. 🟢 `ui/main_window.py:2356-2358`
+4. Edições chamam `bank.save()`; ao fechar, `cfg.save()`, `bank.save()` e `occupancy.flush(force=True)`. 🟢 `ui/main_window.py:2751-2753`
 5. Teclas de banda → `_goto_band` → pilha da banda → sintonia. 🟢
 
 ## Fluxos Alternativos
@@ -39,7 +39,7 @@
 
 | Decisão | Evidência no código | Confiança |
 |---------|---------------------|-----------|
-| CHIRP como formato de troca | `memory.py:66-230` | 🟢 |
+| CHIRP como formato de troca | `memory.py:76-230` | 🟢 |
 | Regiões separadas para não misturar cidades (v0.8.0) | `memory_regions.py:12`, CHANGELOG | 🟢 |
 | Deduplicação de pacotes por categoria e freq/100 | `presets.py:153-161` | 🟢 |
 

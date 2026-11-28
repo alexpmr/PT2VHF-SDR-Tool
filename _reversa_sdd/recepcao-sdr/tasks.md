@@ -16,15 +16,15 @@
   - Critério de pronto: 2,4 MS/s → 114688; 240 kS/s → 16384
   - Confiança: 🟢
 - [ ] T-03, Implementar `tuning_range` e `check_freq` com a tabela de sintonizadores e a mensagem de HF
-  - Origem no legado: `pt2vhf/sources/rtlsdr_source.py:149-162,425-435`
+  - Origem no legado: `pt2vhf/sources/rtlsdr_source.py:193-206,565-579`
   - Critério de pronto: casos E4000, FC0012, FC2580, R820T, V4 Blog e amostragem direta
   - Confiança: 🟢
 - [ ] T-04, Thread de controle com `_submit` e vigia com `STALL_S`, `CMD_TIMEOUT_S` e `MAX_RECOVER`
-  - Origem no legado: `pt2vhf/sources/rtlsdr_source.py:165-533`
+  - Origem no legado: `pt2vhf/sources/rtlsdr_source.py:209-743`
   - Critério de pronto: dongle simulado que trava passa por recovering, ok e failed
   - Confiança: 🟢
 - [ ] T-05, Carregar a biblioteca Blog com stubs e fallback para a padrão
-  - Origem no legado: `pt2vhf/sources/rtlsdr_source.py:31-136`
+  - Origem no legado: `pt2vhf/sources/rtlsdr_source.py:32-137`
   - Critério de pronto: DLL sem dithering não falha na abertura
   - Confiança: 🟢
 - [ ] T-06, `RtlTcpSource` e `SoapySource` com o mesmo contrato de erro do RTL
@@ -40,8 +40,25 @@
   - Critério de pronto: só a interface 0 é alterada; erro do processo elevado aparece ao operador
   - Confiança: 🟢
 - [ ] T-09, `Engine._retune` com margem, offset fs/8 e fallback para centro fixo
-  - Origem no legado: `pt2vhf/engine.py:206-226`
+  - Origem no legado: `pt2vhf/engine.py:213-246`
   - Critério de pronto: 145,5 MHz a 2,4 MS/s gera centro 145,8 MHz
+  - Confiança: 🟢
+
+- [ ] T-10, Política HF/VHF e V4/V4L
+  - Origem no legado: `pt2vhf/sources/rtlsdr_source.py:150-207,617-628`, `pt2vhf/ui/main_window.py:951-1000`
+  - Critério de pronto: `test_rtl_direct_sampling_autoswitch.py` passa; V4L nunca liga amostragem direta
+  - Confiança: 🟢
+- [ ] T-11, Conversor externo
+  - Origem no legado: `pt2vhf/sources/frequency_translation.py`, `pt2vhf/ui/main_window.py:803-807,882-886`
+  - Critério de pronto: `test_upconverter_external.py` passa
+  - Confiança: 🟢
+- [ ] T-12, Fonte SDRplay / MSi-SDR
+  - Origem no legado: `pt2vhf/sources/mirics.py`, `pt2vhf/ui/main_window.py:839-851`
+  - Critério de pronto: `test_mirics_detection.py` passa; nenhum driver instalado
+  - Confiança: 🟢
+- [ ] T-13, Ciclo de vida nativo do RTL-SDR (lock, close idempotente, falha fechada)
+  - Origem no legado: `pt2vhf/sources/rtlsdr_source.py:428-560,658-742`
+  - Critério de pronto: `test_rtl_recover_native_lifetime.py` e `test_rtl_watchdog_shutdown.py` passam
   - Confiança: 🟢
 
 ## Tarefas de Teste

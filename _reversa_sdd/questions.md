@@ -29,7 +29,7 @@
 
 ## Pergunta 3
 
-**Contexto:** `SatellitePanel` é criado (`ui/main_window.py:272`) e ligado a `tune`, mas não entra em nenhuma aba; `TrafficFeedsPanel` (`ui/traffic_panel.py:191`) não é usado.
+**Contexto:** `SatellitePanel` é criado (`ui/main_window.py:300`) e ligado a `tune`, mas não entra em nenhuma aba; `TrafficFeedsPanel` (`ui/traffic_panel.py:236`) não é usado.
 **Spec afetada:** [`satelites/requirements.md`](satelites/requirements.md) RF-06, [`trafego-adsb-ais/design.md`](trafego-adsb-ais/design.md)
 **Pergunta:** Esses painéis devem voltar à interface ou ser removidos?
 **Impacto:** Define se RF-06 de satélites fica Could ou sai da spec.
@@ -40,7 +40,7 @@
 
 ## Pergunta 4
 
-**Contexto:** `check_updates` está em `DEFAULTS` (`config.py:83`) e não é lido; a verificação automática é controlada por `auto_update` (`ui/assist_panels.py:284`).
+**Contexto:** `check_updates` está em `DEFAULTS` (`config.py:86`) e não é lido; a verificação automática é controlada por `auto_update` (`ui/assist_panels.py:291`).
 **Spec afetada:** [`atualizacao-ota/requirements.md`](atualizacao-ota/requirements.md), [`idiomas-e-configuracoes/requirements.md`](idiomas-e-configuracoes/requirements.md)
 **Pergunta:** `check_updates` deve ser removido ou passar a desligar a verificação?
 **Impacto:** Muda T-08 de atualizacao-ota e a lista de chaves de DEFAULTS.

@@ -12,7 +12,7 @@ Decodifica packet AX.25 em AFSK 1200 bd (Bell 202) a partir do áudio NFM, inter
 - Publicar os últimos pacotes no painel web. 🟢
 
 ## Regras de Negócio
-- O decoder só roda em NFM e com `decoders.aprs` ligado; recebe o áudio bruto, antes de AGC e squelch. 🟢 `engine.py:403-407`, `dsp/receiver.py:159-168`
+- O decoder só roda em NFM e com `decoders.aprs` ligado; recebe o áudio bruto, antes de AGC e squelch. 🟢 `engine.py:429-433`, `dsp/receiver.py:159-168`
 - Mark 1200 Hz, space 2200 Hz, 1200 bd; processamento interno a 9600 Hz (8 amostras/bit), passa-faixa 900–2500 Hz e normalização por RMS. 🟢 `decoders/afsk.py:10,24-75`
 - Cinco fatiadores com pesos mark−g·space g = 0,5, 0,7, 1,0, 1,4 e 2,0, para compensar a pré-ênfase (técnica do Dire Wolf). 🟢 `decoders/afsk.py:45-46,73-74`
 - DPLL: em cada transição a fase é puxada 30% em direção a 0,5. 🟢 `decoders/afsk.py:96-101`

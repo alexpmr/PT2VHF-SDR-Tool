@@ -13,13 +13,13 @@ Painel frontal do rádio: LCD de sete segmentos com frequência, modo e S-meter,
 ## Regras de Negócio
 - S-meter: dBm = dBFS − 45 + `s_meter_cal`; S9 = −93 dBm; 6 dB por unidade S; acima de S9 mostra "S9+n". 🟢 `dsp/demod.py:177-188`
 - Escala de barras de −147 dBm a −33 dBm (S9+60) em 40 segmentos; pico retido por 1,5 s. 🟢 `ui/lcd.py:171-185,355-368`
-- Sem medição válida (engine parada ou amostra com mais de 2,5 s), o LCD mostra "S--" e zero barras, nunca barras fixas. 🟢 `ui/lcd.py:171-176`, `ui/main_window.py:2076-2086` (correção do P1 "sete barras vermelhas")
-- O indicador de squelch só acende se o squelch estiver ativo (> −150). 🟢 `ui/main_window.py:2082`
+- Sem medição válida (engine parada ou amostra com mais de 2,5 s), o LCD mostra "S--" e zero barras, nunca barras fixas. 🟢 `ui/lcd.py:171-176`, `ui/main_window.py:2468-2478` (correção do P1 "sete barras vermelhas")
+- O indicador de squelch só acende se o squelch estiver ativo (> −150). 🟢 `ui/main_window.py:2474`
 - Temas do LCD: Âmbar, Verde, Azul (negativo), Noturno, Branco. 🟢 `ui/lcd.py:19-26`
 - Escala preferida do LCD limitada a 50–150% e persistida em `lcd_scale_percent`. 🟢 `ui/lcd.py:108-117`
-- Teclas de banda: bandas sem suporte são removidas da grade (5 colunas) e as restantes compactadas; antes de conectar, RTL-SDR sem modelo conhecido gera "Faixa desconhecida". 🟢 `ui/bandkeys.py:68-90`, `ui/main_window.py:924-950`
+- Teclas de banda: bandas sem suporte são removidas da grade (5 colunas) e as restantes compactadas; antes de conectar, RTL-SDR sem modelo conhecido gera "Faixa desconhecida". 🟢 `ui/bandkeys.py:73-95`, `ui/main_window.py:1131-1182`
 - Medidores analógicos: S de −147 a −33 dBm e VU de −60 a 0 dB; estilos Valvulado, Militar e Estúdio. 🟢 `ui/analog.py:15-50,130-132`
-- Modo apresentação: tela cheia real no monitor atual; no modo mínimo esconde menus, barra de status, cabeçalho, abas, painel de áudio, favoritos e barra do waterfall. 🟢 `ui/main_window.py:2212-2230`
+- Modo apresentação: tela cheia real no monitor atual; no modo mínimo esconde menus, barra de status, cabeçalho, abas, painel de áudio, favoritos e barra do waterfall. 🟢 `ui/main_window.py:2606-2624`
 - 🔴 O offset −45 dB é nominal; o S-meter não está calibrado com RF real.
 
 ## Requisitos Funcionais

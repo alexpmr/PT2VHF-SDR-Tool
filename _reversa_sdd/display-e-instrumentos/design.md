@@ -18,14 +18,14 @@
 | `dbfs_to_s_units` | `(dbfs, calibration_db=0.0)` | `(dbm, texto)` | |
 
 ## Fluxo Principal
-1. A engine grava `signal_db` e `signal_sample_time` a cada bloco. 🟢 `engine.py:415-417`
-2. O tick confere frescor (< 2,5 s); converte com `dbfs_to_s_units` e chama `set_signal`. 🟢 `ui/main_window.py:2076-2086`
+1. A engine grava `signal_db` e `signal_sample_time` a cada bloco. 🟢 `engine.py:441-443`
+2. O tick confere frescor (< 2,5 s); converte com `dbfs_to_s_units` e chama `set_signal`. 🟢 `ui/main_window.py:2468-2478`
 3. O LCD calcula segmentos e pico e repinta. 🟢 `ui/lcd.py:171-185,194`
 4. Ao mudar fonte ou VFO, `_band_unsupported` gera motivos e `BandKeys.refresh` reorganiza a grade. 🟢
 
 ## Fluxos Alternativos
 - **Sem medição:** `set_signal(None, "S--", False)`; pico zerado. 🟢
-- **Sem fonte conectada:** motivos estimados pelo tipo de fonte e nome do dispositivo (V4 detectado pelo nome). 🟢 `ui/main_window.py:930-950`
+- **Sem fonte conectada:** motivos estimados pelo tipo de fonte e nome do dispositivo (V4 detectado pelo nome). 🟢 `ui/main_window.py:1153-1182`
 - **Apresentação mínima:** esconde widgets e restaura o estado anterior ao sair. 🟢
 
 ## Dependências
@@ -37,7 +37,7 @@
 
 | Decisão | Evidência no código | Confiança |
 |---------|---------------------|-----------|
-| Ocultar bandas incompatíveis em vez de esmaecer (ADR 016) | `ui/bandkeys.py:68-90` | 🟢 |
+| Ocultar bandas incompatíveis em vez de esmaecer (ADR 016) | `ui/bandkeys.py:73-95` | 🟢 |
 | Ausência de medição sem barras fixas | `ui/lcd.py:171`, CHANGELOG 0.11.0 | 🟢 |
 | LCD desenhado à mão com segmentos (QPainter) | `ui/lcd.py:29-55,194` | 🟢 |
 
@@ -45,7 +45,7 @@
 LCD: `signal_dbm`, `signal_valid`, `s_text`, `squelch_open`, `_peak`, `_peak_t`, `_preferred_percent`, tema. BandKeys: `visible_names`, `_reasons`, `buttons`. 🟢
 
 ## Observabilidade
-Tooltip do LCD com dBFS, dBm aproximado e S. 🟢 `ui/main_window.py:2083`
+Tooltip do LCD com dBFS, dBm aproximado e S. 🟢 `ui/main_window.py:2475`
 
 ## Riscos e Lacunas
 - 🔴 S-meter não calibrado (offset nominal).

@@ -12,15 +12,15 @@ Reconhecimento de fala local com faster-whisper: **legendas ao vivo** do áudio 
 
 ## Regras de Negócio
 - Modelos permitidos: tiny, base, small; caminho `<config>/models/whisper-<tamanho>/`; instalado = `model.bin` e `config.json` presentes. 🟢 `live_caption.py:24-36`
-- Download só por clique, em thread `whisper-install`; um download por vez; resultado por evento `caption_model_download`. Download que não gera modelo completo é erro. 🟢 `live_caption.py:38-47`, `ui/main_window.py:1861-1877`
+- Download só por clique, em thread `whisper-install`; um download por vez; resultado por evento `caption_model_download`. Download que não gera modelo completo é erro. 🟢 `live_caption.py:38-47`, `ui/main_window.py:2220-2236`
 - Inferência: CPU, int8, 4 threads, `local_files_only=True`. 🟢 `live_caption.py:99-104`
-- Ligar legendas sem backend ou modelo: desliga o botão, abre Ferramentas > Transcrição e explica como baixar. 🟢 `ui/main_window.py:1885-1899`
-- Legendas recebem o áudio tratado (depois de squelch e volume) por `audio_listeners`. 🟢 `ui/main_window.py:1907`
+- Ligar legendas sem backend ou modelo: desliga o botão, abre Ferramentas > Transcrição e explica como baixar. 🟢 `ui/main_window.py:2244-2258`
+- Legendas recebem o áudio tratado (depois de squelch e volume) por `audio_listeners`. 🟢 `ui/main_window.py:2266`
 - Trecho de ≥ 4 s (mínimo 2 s); ignora trechos com pico < 0,009; fila de 2, preferindo o mais recente; reamostra para 16 kHz; VAD ligado; beam 1; idioma escolhido ou automático. 🟢 `live_caption.py:53-125`
 - Cada legenda leva carimbo de tempo, texto, indicativos, idioma e (VFO, modo) do momento. 🟢 `live_caption.py:63-66,122-123`
 - Falta de modelo ou de biblioteca encerra o worker após o aviso. 🟢 `live_caption.py:128-129`
 - Indicativos: regex `\b(?:[A-Z]{1,2}[0-9]|[0-9][A-Z])[0-9]?[A-Z]{1,4}\b` sobre o texto em maiúsculas, exigindo um dígito, sem repetir. 🟢 `transcribe.py:16-24`
-- Transcrição: liga só com modelo instalado; cada evento `activity` envia o arquivo à fila; resultado `(arquivo, texto, indicativos)`; erro gera texto vazio e guarda `error`. 🟢 `transcribe.py:35-80`, `ui/main_window.py:2132-2135,1926-1943`
+- Transcrição: liga só com modelo instalado; cada evento `activity` envia o arquivo à fila; resultado `(arquivo, texto, indicativos)`; erro gera texto vazio e guarda `error`. 🟢 `transcribe.py:35-80`, `ui/main_window.py:2526-2529,2285-2302`
 - Popup de legendas mostra só texto. 🟢 CLAUDE.md, `tests/test_caption_popup_ui.py`
 - Áudio de recepção nunca vai para API externa. 🟢 CLAUDE.md
 - 🔴 Qualidade de reconhecimento e de indicativos com RF real não homologada; modelos não vêm pré-baixados.
@@ -81,4 +81,4 @@ Então o texto aparece na lista de atividade
 | `pt2vhf/transcribe.py` | `CALLSIGN_RE`, `find_callsigns`, `backend_available`, `Transcriber` | 🟢 |
 | `pt2vhf/ui/live_captions_panel.py` | `LiveCaptionsPanel` | 🟢 |
 | `pt2vhf/ui/main_window.py` | `_download_caption_model`, `_toggle_live_captions`, `_toggle_transcription`, `caption_popup` | 🟢 |
-| `pt2vhf/app.py` | autoteste confere que faster-whisper e `download_model` estão empacotados, sem baixar nada (`app.py:166-172`) [Revisão: corrigido, não há download por linha de comando] | 🟢 |
+| `pt2vhf/app.py` | autoteste confere que faster-whisper e `download_model` estão empacotados, sem baixar nada (`app.py:252-258`) [Revisão: corrigido, não há download por linha de comando] | 🟢 |

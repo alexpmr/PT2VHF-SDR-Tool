@@ -15,7 +15,7 @@ Cliente TCP do Hamlib `rigctld` que lê frequência e modo de um transceptor ext
 - Cada comando abre uma conexão nova, recusa CR/LF e linhas acima de 160 caracteres, lê até 5 linhas e falha com `RigCtlError` em `RPRT -N` ou sem resposta. 🟢 `rigctl.py:28-58`
 - Frequência válida nos dois sentidos: finita, de 1 kHz a 10 GHz. 🟢 `rigctl.py:66,77`
 - Mapeamento de modos: SDR→Hamlib `NFM→FM`, `WFM`, `AM`, `USB`, `LSB`, `CW`, `DSB`; Hamlib→SDR `FM/FMN→NFM`, `CWR→CW`; modo desconhecido vira texto vazio na leitura e erro na escrita. 🟢 `rigctl.py:15-19`
-- Ao ler, o SDR só sintoniza se a frequência estiver em 24 kHz–1766 MHz e for suportada pela fonte; senão mostra o motivo e não muda nada. O modo só muda se for reconhecido. 🟢 `ui/main_window.py:1523-1534`
+- Ao ler, o SDR só sintoniza se a frequência estiver em 24 kHz–1766 MHz e for suportada pela fonte; senão mostra o motivo e não muda nada. O modo só muda se for reconhecido. 🟢 `ui/main_window.py:1882-1893`
 - Uma operação por vez; os botões ficam desabilitados durante a comunicação. 🟢 `ui/rigctl_panel.py:77-92`
 - Sincronização automática lê a cada 4 s (vigia de 300 ms) e só se a anterior terminou. Somente leitura: nunca envia ao rádio sozinha. 🟢 `ui/rigctl_panel.py:110-116`
 - Configuração persistida: `cat_host`, `cat_port`, `cat_auto_sync` (padrão False). 🟢 `ui/rigctl_panel.py:71-75`

@@ -18,7 +18,7 @@
   - Critério de pronto: 51 tons distinguidos
   - Confiança: 🟢
 - [ ] T-04, Tone squelch na engine
-  - Origem no legado: `pt2vhf/engine.py:400-412`
+  - Origem no legado: `pt2vhf/engine.py:426-438`
   - Critério de pronto: critérios de aceitação
   - Confiança: 🟢
 

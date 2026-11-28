@@ -21,8 +21,8 @@
 1. Na engine, se NFM e `decoders_enabled["aprs"]`, `afsk.process(raw)`. 🟢
 2. Decimação para 9600 Hz, passa-faixa, normalização, correlação com mark e space. 🟢
 3. Cada fatiador converte em bits (DPLL + NRZI) e alimenta o deframer HDLC. 🟢
-4. Quadro com FCS válido → `_got` (deduplicação) → `Engine._on_ax25` → `aprs.parse` → evento `aprs`. 🟢 `engine.py:84`
-5. A UI mostra o pacote, guarda no histórico do mapa e na lista web. 🟢 `ui/main_window.py:2111-2116`
+4. Quadro com FCS válido → `_got` (deduplicação) → `Engine._on_ax25` → `aprs.parse` → evento `aprs`. 🟢 `engine.py:90`
+5. A UI mostra o pacote, guarda no histórico do mapa e na lista web. 🟢 `ui/main_window.py:2503-2508`
 
 ## Fluxos Alternativos
 - **Campo de informação vazio:** pacote só com cabeçalho. 🟢

@@ -10,18 +10,18 @@ Servidor HTTP embutido que replica a sessão no navegador (LCD, espectro, APRS r
 - Abrir e copiar o endereço de acesso. 🟢
 
 ## Regras de Negócio
-- Desligado por padrão (`web_enabled = False`); porta padrão 8095 (1024–65535). 🟢 `ui/settings_panel.py:105-112`
+- Desligado por padrão (`web_enabled = False`); porta padrão 8095 (1024–65535). 🟢 `ui/settings_panel.py:112-120`
 - Sem LAN, escuta só em `127.0.0.1`; com LAN, em `0.0.0.0`. 🟢 `webserver.py:236`
 - Autorização (ver `permissions.md` §2): loopback sempre; sem LAN, recusa outros; LAN com chave dispensada aceita IP privado (10/8, 172.16/12, 192.168/16, link-local, fc00::/7, inclusive IPv4 mapeado); caso contrário exige `?key=` ou cookie `PT2VHFSDR`, comparados com `hmac.compare_digest`. 🟢 `webserver.py:85-163`
 - Chave nova a cada início do servidor (`secrets.token_urlsafe(24)`); com chave válida o servidor grava cookie `HttpOnly; SameSite=Strict; Path=/`. 🟢 `webserver.py:107,155-156`
-- O valor efetivo de "exigir chave" vem da configuração (`web_require_key`, padrão False); o default `True` do construtor `WebServer` não é usado pela UI. 🟢 `ui/main_window.py:1565-1568`. 🟡 Dívida D7 é só de leitura do código.
+- O valor efetivo de "exigir chave" vem da configuração (`web_require_key`, padrão False); o default `True` do construtor `WebServer` não é usado pela UI. 🟢 `ui/main_window.py:1924-1927`. 🟡 Dívida D7 é só de leitura do código.
 - Acesso negado: 403 "Acesso negado: use o endereço com a chave copiado no PT2VHF SDR Tool." 🟢 `webserver.py:167-170`
 - Só GET; rota desconhecida = 404. 🟢 `webserver.py:164-191`
 - Respostas com `Cache-Control: no-store` e `X-Content-Type-Options: nosniff`. 🟢 `webserver.py:131-134`
 - `/spectrum` reduz por máximo a até ~1024 pontos, arredondados a 0,1 dB; sem espectro = 204. 🟢 `webserver.py:177-187`
 - Áudio: 48 → 16 kHz, PCM s16le mono, chunked, cabeçalho `X-Audio-Format: s16le;rate=16000;channels=1`; fila de 40 blocos por ouvinte com descarte do mais antigo; sem áudio por 1 s envia 100 ms de silêncio para manter a conexão. 🟢 `webserver.py:37-82,193-212`
-- O áudio da web é o áudio tratado (depois de squelch e volume), e continua tocando no computador. 🟢 `ui/main_window.py:1575`
-- Estado publicado: versão, frequência, modo, largura, S, dBm, squelch, CTCSS, memória, flags SCAN e REPLAY, receptor ligado, últimos pacotes APRS e número de ouvintes. 🟢 `ui/main_window.py:1599-1609`
+- O áudio da web é o áudio tratado (depois de squelch e volume), e continua tocando no computador. 🟢 `ui/main_window.py:1934`
+- Estado publicado: versão, frequência, modo, largura, S, dBm, squelch, CTCSS, memória, flags SCAN e REPLAY, receptor ligado, últimos pacotes APRS e número de ouvintes. 🟢 `ui/main_window.py:1958-1968`
 - As threads HTTP só leem dados prontos; nunca tocam o Qt nem o rádio. 🟢 `webserver.py:99-102`
 - Encerramento síncrono: `stop()` fecha o socket e junta a thread; não pode ser chamado da thread HTTP. 🟢 `webserver.py:242-260`, commit 8f3d331
 - HTTP sem TLS; não expor à Internet. 🟢 `webserver.py:6`, CLAUDE.md

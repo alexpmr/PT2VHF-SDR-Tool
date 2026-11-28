@@ -10,7 +10,7 @@ O operador quer voltar alguns segundos e reouvir uma transmissão, sem gastar mu
 Buffer circular de IQ (`TimeShiftBuffer`), padrão 20 s, quantizado em int8 com o centro de cada trecho. Em replay a engine lê do buffer em vez do bloco ao vivo e volta ao vivo sozinha quando alcança o presente.
 
 ## Evidência
-🟢 `pt2vhf/timeshift.py:17,36`; `pt2vhf/engine.py:62-64,236-269,360-367`.
+🟢 `pt2vhf/timeshift.py:17,36`; `pt2vhf/engine.py:63-65,256-289,386-393`.
 
 ## Consequências
 Memória baixa (2 bytes por amostra); a quantização int8 reduz a faixa dinâmica do replay frente ao ao vivo.

@@ -17,13 +17,13 @@
 ## Fluxo Principal
 1. Seleção de transmissão (clique, memória, scanner) chama `_after_select`. 🟢
 2. Incrementa `_sel_gen`, agenda `capture_if` em 250 ms. 🟢
-3. A engine junta `last_if` até o total e dispara o callback em thread. 🟢 `engine.py:377-386`
+3. A engine junta `last_if` até o total e dispara o callback em thread. 🟢 `engine.py:403-412`
 4. O callback roda `detect_mode` ou `fine_tune` e põe o resultado em `engine.events`. 🟢
 5. O tick entrega a `_auto_result`, que valida geração e VFO e aplica. 🟢
 
 ## Fluxos Alternativos
 - **Sem sinal ou voz insuficiente:** `None`, nada muda. 🟢
-- **Exceção na análise:** registrada como aviso, resultado None. 🟢 `ui/main_window.py:1662-1664`
+- **Exceção na análise:** registrada como aviso, resultado None. 🟢 `ui/main_window.py:2021-2023`
 - **Espectro de centro anterior no vizinho:** tenta de novo em 150 ms. 🟢
 
 ## Dependências
@@ -37,7 +37,7 @@
 |---------|---------------------|-----------|
 | Atuar no VFO, não no áudio (ADR 004) | `dsp/assist.py:6` | 🟢 |
 | SSB pelos harmônicos da voz acumulados no tempo | `dsp/assist.py:3-6` | 🟢 |
-| Contador de geração contra resultados obsoletos | `ui/main_window.py:1647,1669` | 🟢 |
+| Contador de geração contra resultados obsoletos | `ui/main_window.py:2006,2028` | 🟢 |
 
 ## Estado Interno
 `_sel_gen`, `auto_mode`, `auto_tune`, `_neighbor_hops`; na engine, `_capture` e `rx.keep_if`. 🟢

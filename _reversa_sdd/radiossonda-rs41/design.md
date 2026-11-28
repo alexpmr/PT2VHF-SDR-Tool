@@ -27,12 +27,12 @@ flowchart LR
     rs -.->|"stderr"| e2["sonde-rs41-stderr"]
 ```
 1. `_start_sonde` valida, sintoniza, cria o receptor e o registra em `engine.iq_listeners`. 🟢
-2. A engine chama `feed(blk, centro, fs)` por bloco. 🟢 `engine.py:345-348`
+2. A engine chama `feed(blk, centro, fs)` por bloco. 🟢 `engine.py:365-368`
 3. O escritor converte e escreve no stdin do `fsk_demod` (e na captura, se ativa). 🟢
 4. O leitor interpreta o JSON e chama `on_decoded` ou `on_frame`. 🟢
 
 ## Fluxos Alternativos
-- **Centro mudou:** `ChannelIQ` reinicia fase, histórico e estado do filtro. 🟢 `sonde_rx.py:83-88`
+- **Centro mudou:** `ChannelIQ` reinicia fase, histórico e estado do filtro. 🟢 `sonde_rx.py:149-153`
 - **Sonda perto da borda:** `ValueError` "Frequência da sonda fora da banda IQ capturada". 🟢
 - **Falha ao iniciar processos:** `stop()` e mensagem "Não foi possível iniciar RS41". 🟢
 
@@ -45,9 +45,9 @@ flowchart LR
 
 | Decisão | Evidência no código | Confiança |
 |---------|---------------------|-----------|
-| Mesmo SDR, sem segundo dongle (ADR 010) | `sonde_rx.py:1`, `ui/main_window.py:1469` | 🟢 |
-| Banda base 0 Hz (fa10118) | `sonde_rx.py:26` | 🟢 |
-| Diagnóstico separa IQ recebido de quadro válido | `sonde_rx.py:274-289` | 🟢 |
+| Mesmo SDR, sem segundo dongle (ADR 010) | `sonde_rx.py:1`, `ui/main_window.py:1729` | 🟢 |
+| Banda base 0 Hz (fa10118) | `sonde_rx.py:30` | 🟢 |
+| Diagnóstico separa IQ recebido de quadro válido | `sonde_rx.py:335-350` | 🟢 |
 
 ## Estado Interno
 Contadores de diagnóstico, `_queue`, `_stop`, processos, threads, estado de captura. Máquina em `state-machines.md` §8. 🟢

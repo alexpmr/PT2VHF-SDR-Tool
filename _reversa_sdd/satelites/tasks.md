@@ -23,7 +23,7 @@
   - Critério de pronto: passagem com AOS < pico < LOS
   - Confiança: 🟢
 - [ ] T-05, `SatellitePanel` e ligação à sintonia
-  - Origem no legado: `pt2vhf/ui/satellite_panel.py`, `ui/main_window.py:272,618`
+  - Origem no legado: `pt2vhf/ui/satellite_panel.py`, `ui/main_window.py:300,675`
   - Critério de pronto: seguimento respeita o horizonte
   - Confiança: 🟢
 - [ ] T-06, Decidir onde o painel aparece na UI

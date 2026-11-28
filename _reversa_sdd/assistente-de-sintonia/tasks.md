@@ -23,15 +23,15 @@
   - Critério de pronto: limites por modo
   - Confiança: 🟢
 - [ ] T-05, Captura de IF na engine
-  - Origem no legado: `pt2vhf/engine.py:283-289,377-386`
+  - Origem no legado: `pt2vhf/engine.py:303-309,403-412`
   - Critério de pronto: callback recebe `seconds × 240000` amostras
   - Confiança: 🟢
 - [ ] T-06, Orquestração na UI com geração e limiares
-  - Origem no legado: `pt2vhf/ui/main_window.py:1644-1698`
+  - Origem no legado: `pt2vhf/ui/main_window.py:2003-2057`
   - Critério de pronto: resultado obsoleto descartado
   - Confiança: 🟢
 - [ ] T-07, Transmissão vizinha
-  - Origem no legado: `pt2vhf/ui/main_window.py:1715-1745`
+  - Origem no legado: `pt2vhf/ui/main_window.py:2074-2104`
   - Critério de pronto: respeita lockouts e distância mínima
   - Confiança: 🟢
 

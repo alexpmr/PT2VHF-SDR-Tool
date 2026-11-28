@@ -26,7 +26,7 @@ Contrato completo em [contracts.md](contracts.md) e [openapi/painel-web.yaml](..
 4. `/audio` assina o hub e escreve chunks até o servidor parar ou o cliente cair. 🟢
 
 ## Fluxos Alternativos
-- **Porta ocupada:** "Não foi possível abrir a porta N: <erro>". 🟢 `ui/main_window.py:1571-1572`
+- **Porta ocupada:** "Não foi possível abrir a porta N: <erro>". 🟢 `ui/main_window.py:1930-1931`
 - **Cookie malformado:** acesso negado. 🟢
 - **Desligar:** remove o ouvinte do hub e para o servidor. 🟢
 

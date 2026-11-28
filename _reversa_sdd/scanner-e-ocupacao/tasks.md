@@ -23,7 +23,7 @@
   - Critério de pronto: 15 presets
   - Confiança: 🟢
 - [ ] T-05, Varredura de memórias e de faixa com squelch automático
-  - Origem no legado: `pt2vhf/ui/main_window.py:1034-1300`
+  - Origem no legado: `pt2vhf/ui/main_window.py:1273-1551`
   - Critério de pronto: espera dwell, segura no squelch aberto, retoma após `resume`
   - Confiança: 🟢
 - [ ] T-06, `OccupancyHistory` com deduplicação por minuto e gravação atômica
@@ -31,7 +31,7 @@
   - Critério de pronto: arquivo `schema 1`, janela de 24 h
   - Confiança: 🟢
 - [ ] T-07, Painel de ocupação e ligação com os acertos
-  - Origem no legado: `pt2vhf/ui/occupancy_panel.py`, `ui/main_window.py:2053-2069`
+  - Origem no legado: `pt2vhf/ui/occupancy_panel.py`, `ui/main_window.py:2434-2450`
   - Critério de pronto: atualiza a cada 4 s
   - Confiança: 🟢
 

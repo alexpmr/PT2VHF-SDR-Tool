@@ -28,7 +28,7 @@ Escala: 🟢 confirmado no código · 🟡 inferido · 🔴 lacuna.
 Regras:
 - A chave é comparada com `hmac.compare_digest`. Com chave válida o servidor grava o cookie `PT2VHFSDR` (`HttpOnly`, `SameSite=Strict`).
 - 🟡 Não há TLS: a chave trafega em claro na LAN.
-- 🟡 O default diverge: `WebServer(require_key=True)` no construtor, mas `web_require_key: False` em `config.py:87`. O comportamento efetivo depende de como a UI instancia o servidor.
+- 🟡 O default diverge: `WebServer(require_key=True)` no construtor, mas `web_require_key: False` em `config.py:90`. O comportamento efetivo depende de como a UI instancia o servidor.
 - 🟢 Texto APRS de terceiros é escapado antes de ir para a página (commit 8f3d331).
 
 ## 3. Capacidades sensíveis
@@ -39,15 +39,15 @@ Regras:
 | Enviar dados ao APRS-IS (iGate) | ❌ na UI | — | UI removida na v0.10.0; código órfão exige indicativo e passcode de 1 a 5 dígitos e usa qAO | 🟢 `aprs_igate.py:1-160`, CHANGELOG 0.10.0 |
 | Controle CAT | ✅ | Operador | Apenas `f`, `m`, `F`, `M`; frequência validada | 🟢 `rigctl.py:30-80` |
 | Elevar privilégio (UAC) | ✅ sob demanda | Operador | Um UAC via `runas` para `wdi-simple`, só na interface 0 | 🟢 `sources/rtl_driver.py:104-125` |
-| Atualizar o programa (OTA) | ✅ instalador e portátil; ❌ código-fonte | Operador e política | Host oficial, HTTPS, nome restrito, tamanho e SHA-256; adiada se o programa estiver ocupado | 🟢 `updater.py:64-160`, `ui/main_window.py:1441` |
+| Atualizar o programa (OTA) | ✅ instalador e portátil; ❌ código-fonte | Operador e política | Host oficial, HTTPS, nome restrito, tamanho e SHA-256; adiada se o programa estiver ocupado | 🟢 `updater.py:66-166`, `ui/main_window.py:1693` |
 | Baixar modelos Whisper | ✅ sob ação explícita | Operador | Nada é baixado automaticamente; inferência offline | 🟢 `live_caption.py` |
-| Baixar binários RS41 | ❌ | Operador instala manualmente | Caminho informado pelo operador ou PATH | 🟢 `sonde_rx.py:29` |
+| Baixar binários RS41 | ❌ | Operador instala manualmente | Caminho informado pelo operador ou PATH | 🟢 `sonde_rx.py:80` |
 | Ler feeds ADS-B/AIS | ✅ | Operador | Só arquivos locais; limites de 2 MB (AIS) e 8 MB (JSON) | 🟢 `traffic.py` |
 | Gravar áudio e IQ | ✅ | Operador | Pasta local do operador; sem envio externo | 🟢 `audio.py`, `engine.py` |
 | Abrir mais de uma instância | ❌ no Windows | Sistema | Mutex `PT2VHF_SDR_Tool_Running` | 🟢 `app.py` |
 
 ## 4. Níveis de interface (não são permissões) 🟢
-`pt2vhf/ui/main_window.py:2282-2300`
+`pt2vhf/ui/main_window.py:2676-2694`
 
 | Página | Essencial | Intermediário | Avançado |
 |---|---|---|---|

@@ -15,7 +15,7 @@
 | 11 | www.pt2vhf.com | Entrada | HTTPS `update.php?product=sdr`, JSON schema 1 | `updater.py` | Host fixo, sem redirect no manifesto | 🟢 código, 🔴 campo |
 | 12 | GitHub Releases | Entrada | HTTPS redirect do `download.php` | `updater.py:_PackageRedirect` | Só a release da versão; SHA-256 | 🟢 |
 | 13 | Auxiliar PowerShell | Saída | Processo destacado + arquivo de resultado em `%TEMP%` | `updater.apply` | Só Windows congelado | 🟢 código, 🔴 campo |
-| 14 | Modelos Whisper | Entrada | `faster_whisper.utils.download_model` | `live_caption.py:40`, `app.py:168` | Só por ação explícita; inferência offline | 🟡 origem |
+| 14 | Modelos Whisper | Entrada | `faster_whisper.utils.download_model` | `live_caption.py:40`, `app.py:254` | Só por ação explícita; inferência offline | 🟡 origem |
 | 15 | Leaflet / OSM | Saída (HTML) | HTML com unpkg.com e tile.openstreetmap.org | `aprs_map.py` | Carregado pelo navegador | 🟢 |
 | 16 | libwdi (wdi-simple) | Saída | Processo elevado `runas` | `sources/rtl_driver.py` | Interface 0, um UAC | 🟢 sem testes |
 | 17 | TLE de satélites | Entrada | Arquivo de texto local | `satellites.py:parse_tles` | Painel fora das abas | 🟢 |

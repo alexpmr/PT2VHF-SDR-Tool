@@ -12,9 +12,9 @@ Analisa o IQ em torno do VFO para detectar o modo (AUTO), corrigir a sintonia fi
 - Saltar para o próximo sinal ativo à esquerda ou à direita. 🟢
 
 ## Regras de Negócio
-- Captura: `capture_if(segundos)` guarda o IF de 240 kHz e chama o callback numa thread separada. 🟢 `engine.py:283-289,377-386`
-- AUTO captura 2,5 s; A-SINT 4 s em SSB e 0,6 s nos demais; a captura começa 250 ms depois da seleção. 🟢 `ui/main_window.py:1650-1666`
-- Resultado é descartado se outra seleção aconteceu ou o VFO mudou mais de 1 Hz durante a análise. 🟢 `ui/main_window.py:1669-1670`
+- Captura: `capture_if(segundos)` guarda o IF de 240 kHz e chama o callback numa thread separada. 🟢 `engine.py:303-309,403-412`
+- AUTO captura 2,5 s; A-SINT 4 s em SSB e 0,6 s nos demais; a captura começa 250 ms depois da seleção. 🟢 `ui/main_window.py:2009-2025`
+- Resultado é descartado se outra seleção aconteceu ou o VFO mudou mais de 1 Hz durante a análise. 🟢 `ui/main_window.py:2028-2029`
 - Detecção de modo (`detect_mode`): 🟢 `dsp/assist.py:184-236`
   - largura ocupada > 60 kHz → WFM (largura 150–200 kHz, confiança 0,9);
   - < 3 kHz, manipulado > 15% e (portadora > 20% ou < 700 Hz) → CW 0,85; < 700 Hz → CW 0,6;
@@ -22,11 +22,11 @@ Analisa o IQ em torno do VFO para detectar o modo (AUTO), corrigir a sintonia fi
   - portadora > 25% e simétrica → AM 0,8;
   - 1,2–4,5 kHz sem portadora → USB/LSB pelos harmônicos (0,8) ou pela convenção da faixa (USB ≥ 10 MHz) 0,5;
   - ≤ 30 kHz e CV < 0,5 → NFM 0,5; senão AM 0,4.
-- AUTO só aplica com confiança ≥ 0,55; arredonda o alvo a 10 Hz (CW), 1 Hz (SSB) ou 100 Hz (demais); se AUTO + A-SINT e o modo for NFM/WFM/AM, roda a sintonia fina em seguida. 🟢 `ui/main_window.py:1674-1684`
+- AUTO só aplica com confiança ≥ 0,55; arredonda o alvo a 10 Hz (CW), 1 Hz (SSB) ou 100 Hz (demais); se AUTO + A-SINT e o modo for NFM/WFM/AM, roda a sintonia fina em seguida. 🟢 `ui/main_window.py:2033-2043`
 - Sintonia fina (`fine_tune`): SSB por `estimate_ssb_offset` (até ±600 Hz); AM/CW pelo pico com interpolação parabólica; NFM/WFM/DSB pelo centro do sinal; busca ±1,5 kHz (CW), ±6 kHz (AM), ±120 kHz (WFM), ±15 kHz (demais); com passo ≥ 2,5 kHz encaixa no canal se a diferença ≤ 30% do passo. 🟢 `dsp/assist.py:278-310`
-- Correção menor que 2 Hz (SSB/CW) ou 20 Hz (demais) é ignorada. 🟢 `ui/main_window.py:1687-1688`
+- Correção menor que 2 Hz (SSB/CW) ou 20 Hz (demais) é ignorada. 🟢 `ui/main_window.py:2046-2047`
 - Filtro adaptativo: margem 150 Hz (SSB/CW) ou 600 Hz; USB 100–4000 Hz, LSB −4000..−100 Hz, CW 100–1000 Hz, AM ≥ 2,5 kHz, NFM ≥ 4 kHz, WFM ≥ 50 kHz, limite 15 kHz (100 kHz em WFM). 🟢 `dsp/assist.py:239-257`
-- Vizinho: usa o último espectro do centro atual; resolução entre 500 Hz e 5 kHz; SNR 10 dB; distância mínima max(0,6 × largura, 1,5 kHz); ignora lockouts do scanner; sem receptor ligado mostra aviso. 🟢 `ui/main_window.py:1715-1740`
+- Vizinho: usa o último espectro do centro atual; resolução entre 500 Hz e 5 kHz; SNR 10 dB; distância mínima max(0,6 × largura, 1,5 kHz); ignora lockouts do scanner; sem receptor ligado mostra aviso. 🟢 `ui/main_window.py:2074-2099`
 
 ## Requisitos Funcionais
 
@@ -43,7 +43,7 @@ Analisa o IQ em torno do VFO para detectar o modo (AUTO), corrigir a sintonia fi
 
 | Tipo | Requisito inferido | Evidência no código | Confiança |
 |------|--------------------|---------------------|-----------|
-| Responsividade | Análise em thread separada; resultado volta por evento | `engine.py:386`, `ui/main_window.py:1659-1665` | 🟢 |
+| Responsividade | Análise em thread separada; resultado volta por evento | `engine.py:412`, `ui/main_window.py:2018-2024` | 🟢 |
 | Segurança de operação | Correção no VFO, não no áudio (ADR 004) | `dsp/assist.py:1-7` | 🟢 |
 
 ## Critérios de Aceitação

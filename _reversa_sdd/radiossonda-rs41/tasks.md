@@ -8,23 +8,23 @@
 ## Tarefas
 
 - [ ] T-01, `find_binary` e `build_decoder_commands`
-  - Origem no legado: `pt2vhf/sonde_rx.py:29-51`
+  - Origem no legado: `pt2vhf/sonde_rx.py:80-103`
   - Critério de pronto: faixa e PATH validados
   - Confiança: 🟢
 - [ ] T-02, `ChannelIQ` com fase contínua nos dois caminhos de reamostragem
-  - Origem no legado: `pt2vhf/sonde_rx.py:53-110`
+  - Origem no legado: `pt2vhf/sonde_rx.py:105-172`
   - Critério de pronto: tom em f_sonda sai em 0 Hz sem saltos de fase entre blocos
   - Confiança: 🟢
 - [ ] T-03, `RS41Receiver` com fila, threads, pipes e diagnóstico
-  - Origem no legado: `pt2vhf/sonde_rx.py:113-335`
+  - Origem no legado: `pt2vhf/sonde_rx.py:174-396`
   - Critério de pronto: processos falsos (eco de JSON) produzem eventos
   - Confiança: 🟢
 - [ ] T-04, Captura IQ de diagnóstico
-  - Origem no legado: `pt2vhf/sonde_rx.py:291-317`
+  - Origem no legado: `pt2vhf/sonde_rx.py:352-378`
   - Critério de pronto: arquivo de 20 s = 3 840 000 bytes
   - Confiança: 🟢
 - [ ] T-05, Integração na UI e validações
-  - Origem no legado: `pt2vhf/ui/main_window.py:1468-1520`, `ui/sonde_decoder_panel.py`
+  - Origem no legado: `pt2vhf/ui/main_window.py:1728-1781`, `ui/sonde_decoder_panel.py`
   - Critério de pronto: mensagens dos critérios de aceitação
   - Confiança: 🟢
 - [ ] T-06, Corrigir a docstring do módulo (FI +12 kHz → 0 Hz)

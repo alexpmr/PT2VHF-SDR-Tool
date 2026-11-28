@@ -21,7 +21,7 @@
 | recepcao-sdr | Watchdog com rtl_tcp e SoapySDR sob falha; testes de `rtl_driver.py` e SoapySDR |
 
 ## Defeitos ou riscos de código registrados
-- 🔴 `memorias-e-favoritos`: JSON de memórias corrompido impede a abertura do programa (`memory.py:114-126`).
+- 🔴 `memorias-e-favoritos`: JSON de memórias corrompido impede a abertura do programa (`memory.py:131-143`).
 - 🔴 `recepcao-sdr`: `SourceError` de rtl_tcp/SoapySDR fora da faixa não é tratado (dívida D2).
 - 🔴 `painel-web`: falta teste que garanta que nenhuma rota de escrita apareça.
 

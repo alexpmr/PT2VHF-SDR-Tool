@@ -23,7 +23,7 @@
   - Critério de pronto: erro gera texto vazio e `error`
   - Confiança: 🟢
 - [ ] T-05, UI: download, ligar/desligar, popup, lista e exportação
-  - Origem no legado: `pt2vhf/ui/main_window.py:1861-1943`, `ui/live_captions_panel.py`
+  - Origem no legado: `pt2vhf/ui/main_window.py:2220-2302`, `ui/live_captions_panel.py`
   - Critério de pronto: `tests/test_caption_popup_ui.py` passa
   - Confiança: 🟢
 - [ ] T-06, Homologação com RF real

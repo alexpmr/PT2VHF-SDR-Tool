@@ -10,7 +10,7 @@ Decodificar radiossondas RS41 sem um segundo dongle.
 `RS41Receiver` reaproveita o IQ já capturado, converte o canal para 48 kS/s centrado em 0 Hz (banda base, para casar com a máscara ±5 kHz do `fsk_demod`) e alimenta `fsk_demod` | `rs41mod` por pipes, com diagnóstico e captura IQ opcional.
 
 ## Evidência
-🟢 `pt2vhf/sonde_rx.py:113-330`; commit fa10118. 🟡 docstring ainda fala em FI +12 kHz (achado 4).
+🟢 `pt2vhf/sonde_rx.py:174-391`; commit fa10118. 🟡 docstring ainda fala em FI +12 kHz (achado 4).
 
 ## Consequências
 Um SDR só; mas RS41 é 🔴 P0 aberto: sem prova com RF real de serial/posição/altitude.

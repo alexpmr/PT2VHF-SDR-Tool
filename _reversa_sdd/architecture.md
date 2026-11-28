@@ -49,11 +49,11 @@ Visão geral sintetizada pelo Arquiteto (Reversa, 27/11/2026) a partir do Scout,
 |---|---|---|---|---|
 | D1 | `MainWindow` com 2371 linhas concentra sintonia, níveis, OTA, web, scanner e eventos | `ui/main_window.py` | Alto acoplamento; mudanças de UI arriscadas | 🟢 |
 | D2 | Contrato de erro inconsistente em `set_center_freq` (False vs `SourceError`); `_retune` só trata False | `sources/`, `engine.py` | Exceção não tratada com rtl_tcp/Soapy fora da faixa | 🟢 |
-| D3 | Limite de sintonia 24 kHz–1766 MHz fixo, inclusive para SoapySDR | `ui/main_window.py:851,1525` | Bloqueia hardware de faixa maior | 🟢 |
+| D3 | Limite de sintonia 24 kHz–1766 MHz fixo, inclusive para SoapySDR | `ui/main_window.py:1057,1884` | Bloqueia hardware de faixa maior | 🟢 |
 | D4 | `Config.save` e `MemoryBank.save` não atômicos; load de memórias sem tratar JSON corrompido | `config.py`, `memory.py` | Perda de dados em queda de energia | 🟢 |
 | D5 | Código órfão: iGate e painel de feeds sem ligação; `SatellitePanel` fora das abas | `aprs_igate.py`, `ui/igate_panel.py`, `ui/traffic_panel.py`, `ui/satellite_panel.py` | Contraria o BACKLOG; superfície de manutenção | 🟢 |
-| D6 | `apply_level` casa títulos de grupo em português | `ui/main_window.py:2282` | Níveis podem falhar em outros idiomas | 🟡 |
-| D7 | Default de `require_key` diverge entre `WebServer` e `Config` | `webserver.py:98`, `config.py:87` | Comportamento de segurança ambíguo | 🟢 |
+| D6 | `apply_level` casa títulos de grupo em português | `ui/main_window.py:2676` | Níveis podem falhar em outros idiomas | 🟡 |
+| D7 | Default de `require_key` diverge entre `WebServer` e `Config` | `webserver.py:98`, `config.py:90` | Comportamento de segurança ambíguo | 🟢 |
 | D8 | Chaves de config gravadas fora de `DEFAULTS` (`rtl_library`, `vox`, `web_*`, `auto_*`, `igate_*`) | `config.py`, UI | Esquema implícito; difícil migrar | 🟢 |
 | D9 | Docstring do RS41 fala em FI +12 kHz; o código usa 0 Hz | `sonde_rx.py` | Documentação enganosa | 🟢 |
 | D10 | Sem testes para `rtl_driver.py` (WinUSB) e SoapySDR | `tests/` | Regressões em caminhos de instalação | 🟢 |

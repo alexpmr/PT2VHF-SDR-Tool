@@ -19,7 +19,7 @@
   - Critério de pronto: `tests/test_v011_lcd.py` passa
   - Confiança: 🟢
 - [ ] T-04, Teclas de banda filtradas e compactadas
-  - Origem no legado: `pt2vhf/ui/bandkeys.py`, `ui/main_window.py:924-970`
+  - Origem no legado: `pt2vhf/ui/bandkeys.py`, `ui/main_window.py:1131-1202`
   - Critério de pronto: sem banda fora da faixa do SDR
   - Confiança: 🟢
 - [ ] T-05, Medidores analógicos e estilos
@@ -31,7 +31,7 @@
   - Critério de pronto: escala persistida
   - Confiança: 🟢
 - [ ] T-07, Modo apresentação
-  - Origem no legado: `pt2vhf/ui/main_window.py:2212-2260`
+  - Origem no legado: `pt2vhf/ui/main_window.py:2606-2654`
   - Critério de pronto: entra e sai restaurando a janela
   - Confiança: 🟢
 

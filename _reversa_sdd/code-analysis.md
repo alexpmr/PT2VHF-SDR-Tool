@@ -22,7 +22,7 @@ Arquivos: `pt2vhf/sources/base.py`, `rtlsdr_source.py`, `rtl_driver.py`, `networ
 Princípio de projeto declarado (v0.4.0): **a interface nunca chama a librtlsdr diretamente**.
 - **Três threads:** `rtl-read` (leitura assíncrona `read_samples_async`), `rtl-ctl` (fila de comandos `_ctl` aplicados ao dongle) e `rtl-watch` (vigia a cada 250 ms).
 - **Vigia/recuperação:** fluxo parado se não chegar bloco por `STALL_S = 2.0 s`, ou se um comando ficar ocupado por mais de `CMD_TIMEOUT_S = 3.0 s`. Até `MAX_RECOVER = 3` tentativas de reabrir o dispositivo, reaplicando frequência/ganho/PPM/bias-T; depois `status = "failed"` e a fonte para — `rtlsdr_source.py:451-479`.
-- `status` ∈ {`ok`, `recovering`, `failed`}; mensagens ao usuário vão para `_messages` e o motor as coleta por `pop_messages()` (`engine.py:439`).
+- `status` ∈ {`ok`, `recovering`, `failed`}; mensagens ao usuário vão para `_messages` e o motor as coleta por `pop_messages()` (`engine.py:465`).
 - **Seleção de biblioteca:** preferência global `_PREF["lib"]` ∈ {`auto`, `blog`, `standard`}. No Windows com a DLL do driver RTL-SDR Blog embarcada (`rtlsdr_blog/rtlsdr.dll`) tenta `blog` e, em falha (ex.: `LIBUSB_ERROR_ACCESS`), cai para `standard`, avisando o usuário. Fora do Windows sempre `standard`.
 - `_DllWithStubs`: funções `rtlsdr_*` ausentes na DLL viram stubs que retornam 0, porque o pyrtlsdr 0.5 chama `rtlsdr_set_dithering` logo após abrir (bug corrigido na 0.4.1).
 - `_construct`: se o construtor falhar depois de abrir o handle USB, fecha-o antes de tentar a próxima biblioteca (WinUSB é exclusivo).
@@ -453,11 +453,11 @@ Arquivos: `pt2vhf/app.py`, `__main__.py`, `run_pt2vhf.py`.
 
 | # | Achado | Local | Confiança |
 |---|--------|-------|-----------|
-| 1 | `set_center_freq` tem contratos diferentes: RTL-SDR retorna `False` e avisa; rtl_tcp e SoapySDR lançam `SourceError`. `_retune` só trata o `False` | `sources/*.py`, `engine.py:220` | 🟢 |
-| 2 | Sintonia limitada a 24 kHz–1766 MHz na janela, mesmo com SoapySDR que alcança mais | `ui/main_window.py:851` | 🟢 |
+| 1 | `set_center_freq` tem contratos diferentes: RTL-SDR retorna `False` e avisa; rtl_tcp e SoapySDR lançam `SourceError`. `_retune` só trata o `False` | `sources/*.py`, `engine.py:227` | 🟢 |
+| 2 | Sintonia limitada a 24 kHz–1766 MHz na janela, mesmo com SoapySDR que alcança mais | `ui/main_window.py:1057` | 🟢 |
 | 3 | `Config.save`, `MemoryBank.save` não são atômicos; `MemoryBank.load` não trata JSON corrompido | `config.py`, `memory.py` | 🟢 |
-| 4 | Docstring do RS41 cita FI +12 kHz, código usa 0 Hz | `sonde_rx.py:1-8,22` | 🟢 |
-| 5 | iGate e painel de feeds de tráfego implementados mas sem acesso pela UI | `ui/igate_panel.py`, `ui/traffic_panel.py:191` | 🟢 |
+| 4 | Docstring do RS41 cita FI +12 kHz, código usa 0 Hz | `sonde_rx.py:1-11,26` | 🟢 |
+| 5 | iGate e painel de feeds de tráfego implementados mas sem acesso pela UI | `ui/igate_panel.py`, `ui/traffic_panel.py:236` | 🟢 |
 | 6 | Visibilidade por nível depende de títulos em português | `ui/main_window.py:apply_level` | 🟡 |
 | 7 | Padrão de chave da interface web difere entre `WebServer` (True) e `Config` (False) | `webserver.py`, `config.py` | 🟢 |
 | 8 | Timeshift quantiza em 8 bits, perdendo faixa dinâmica de fontes melhores que o RTL-SDR | `timeshift.py` | 🟡 |

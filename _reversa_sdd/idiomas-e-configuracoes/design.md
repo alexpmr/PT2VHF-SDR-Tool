@@ -15,7 +15,7 @@
 ## Fluxo Principal
 1. `app.main` trata `--selftest`, cria o mutex (Windows), cria `Config` e a janela. 🟢
 2. A janela aplica `ui_level` e o idioma salvo, restaura o layout. 🟢
-3. Mudanças de configuração chegam por `SettingsPanel.changed(chave, valor)` → `_setting_changed` grava em `cfg` e aplica efeitos. 🟢 `ui/main_window.py:1536`
+3. Mudanças de configuração chegam por `SettingsPanel.changed(chave, valor)` → `_setting_changed` grava em `cfg` e aplica efeitos. 🟢 `ui/main_window.py:1895`
 4. Ao fechar, salva layout em `QSettings` e `cfg.save()`. 🟢
 
 ## Fluxos Alternativos

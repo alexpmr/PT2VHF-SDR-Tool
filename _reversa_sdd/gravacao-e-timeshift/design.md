@@ -20,17 +20,17 @@
 Evento de transmissão: `{file, freq, mode, start, peak_db, duration}`. 🟢
 
 ## Fluxo Principal
-1. Cada bloco: IQ gravado (se ativo e VOX permitir) antes da demodulação. 🟢 `engine.py:339-342`
-2. Timeshift recebe o bloco e o centro. 🟢 `engine.py:359-361`
-3. Em replay, o Receiver processa o IQ lido do buffer com offset do centro antigo. 🟢 `engine.py:363-375`
-4. `_publish_audio` escreve no gravador contínuo. 🟢 `engine.py:118-120`
-5. `activity_rec` e `vox_rec` recebem `rec_audio_raw` e o estado `opened`; eventos vão para `engine.events`. 🟢 `engine.py:428-432`
+1. Cada bloco: IQ gravado (se ativo e VOX permitir) antes da demodulação. 🟢 `engine.py:359-362`
+2. Timeshift recebe o bloco e o centro. 🟢 `engine.py:385-387`
+3. Em replay, o Receiver processa o IQ lido do buffer com offset do centro antigo. 🟢 `engine.py:389-401`
+4. `_publish_audio` escreve no gravador contínuo. 🟢 `engine.py:124-126`
+5. `activity_rec` e `vox_rec` recebem `rec_audio_raw` e o estado `opened`; eventos vão para `engine.events`. 🟢 `engine.py:454-458`
 
 ## Fluxos Alternativos
 - **Duas transmissões no mesmo segundo:** sufixo `_2`, `_3`. 🟢 `audio.py:172-175`
 - **Bloco maior que o buffer:** só a cauda é guardada. 🟢 `timeshift.py:39-42`
-- **Replay pedido sem dados:** ignorado. 🟢 `engine.py:250-251`
-- **Desligar VOX com transmissão aberta:** `close()` fecha e emite o evento final ao painel. 🟢 `ui/main_window.py:1156-1159`
+- **Replay pedido sem dados:** ignorado. 🟢 `engine.py:270-271`
+- **Desligar VOX com transmissão aberta:** `close()` fecha e emite o evento final ao painel. 🟢 `ui/main_window.py:1395-1398`
 
 ## Dependências
 - `wave`, NumPy. 🟢
