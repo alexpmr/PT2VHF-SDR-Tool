@@ -36,7 +36,7 @@ flowchart TD
     P4 --> P5{símbolo termina em _?}
     P5 -- sim --> WX[Clima, ccc/sss vira vento]
     P5 -- não --> POS[Posição]
-    B -- "` ' 0x1c 0x1d" --> MIC[Mic-E]
+    B -- "#96; #39; 0x1c 0x1d" --> MIC[Mic-E]
     B -- ">" --> ST[Status]
     B -- ":" --> MSG{PARM/UNIT/EQNS/BITS?}
     MSG -- sim --> TD[Telemetria def.]

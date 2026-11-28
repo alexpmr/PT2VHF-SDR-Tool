@@ -68,7 +68,7 @@ flowchart TD
 flowchart TD
     A[TNC2 recebido] --> B{CR/LF/NUL?}
     B -- sim --> X[descarta]
-    B -- não --> C{tem ':' e payload não começa com '}'?}
+    B -- não --> C{"tem ':' e payload não começa com '#125;'?"}
     C -- não --> X
     C -- sim --> D{origem é indicativo válido?}
     D -- não --> X
