@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.10] — 2026-11-28 — limpeza e controle da busca de atualizações
+### Atualizações
+- Nova opção em Configurações: **"Procurar versão nova automaticamente"** (ao abrir e a cada 6 h). Desmarcada, o programa só procura quando você clica em "Verificar agora". A opção de instalar sozinho ou perguntar continua igual.
+### Diagnóstico
+- O registro local de falhas (`crash-diagnostics.log`) passa a gravar as quatro fases do fechamento da janela e a marcar quando o programa fechou para instalar uma atualização. Ajuda a investigar o fechamento com falha no Windows; nada sai do computador.
+### Limpeza
+- Removido o código do iGate APRS-IS, que estava sem uso desde a v0.10.0 (o programa continua só receptor).
+- Removidos o painel de satélites e o painel agrupado de feeds de tráfego, que não apareciam na interface. A biblioteca de órbitas continua.
+
 ## [1.0.9] — 2026-11-27 — favoritos, Auto contínuo e zoom de verdade no waterfall
 ### Favoritos
 - A fileira de teclas de favoritos virou um menu suspenso compacto ao lado de "+ Favorito": ocupa uma linha só e comporta dezenas de entradas.

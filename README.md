@@ -40,7 +40,7 @@ Plataforma inicial: **Windows** (também roda em Linux/macOS).
 
 
 ### Novo na v0.10.0 — navegação, LCD, RF e rastros
-- **Interface**: abas principais ADS-B, AIS e Sondas Meteorológicas independentes; painel APRS/DTMF/CTCSS reunido no Scanner; iGate APRS-IS removido da navegação e sem envios.
+- **Interface**: abas principais ADS-B, AIS e Sondas Meteorológicas independentes; painel APRS/DTMF/CTCSS reunido no Scanner; iGate APRS-IS removido (sem envios; o código saiu na v1.0.10).
 - **Sondas meteorológicas**: recepção RS41 e importação JSON na mesma área; medidores de blocos IQ, quadros JSON, quadros sem GPS, posições, perdas, estados dos processos e mensagens de erro de fsk_demod/rs41mod; gravação manual e limitada a 20 segundos de IQ complexo 48 kS/s (.c16) para diagnóstico.
 - **Atenção**: a existência de IQ ou sinal no waterfall não comprova decodificação. Os binários fsk_demod/rs41mod passam a vir embarcados no Setup/Portable Windows (ver `packaging/build_sonde_decoders.sh`), mas a recepção RS41 real continua sem validação de campo; o autoteste usa apenas quadros sintéticos.
 - **LCD**: as teclas de seleção de bandas agora estão dentro do painel LCD (junto das teclas de modos), mantendo cores e estados por tema; fontes menores/esmaecidas para bandas não suportadas.
@@ -183,7 +183,8 @@ para decimação exata até 48 kHz).
 ### Executável
 Baixe o **instalador** ou a **versão portátil** em **https://www.pt2vhf.com/sdr** (downloads e
 atualizações oficiais somente pelo site). O programa avisa quando há versão nova e se atualiza sozinho,
-conferindo tamanho e SHA-256 do pacote.
+conferindo tamanho e SHA-256 do pacote. A busca automática pode ser desligada em Configurações
+("Procurar versão nova automaticamente"); "Verificar agora" funciona sempre.
 
 ### A partir do código
 1. Instale o Python 3.10+ (64 bits).
