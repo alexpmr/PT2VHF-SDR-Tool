@@ -10,11 +10,11 @@ from __future__ import annotations
 from pathlib import Path
 import time
 
-from PySide6.QtCore import Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (QCheckBox, QFileDialog, QGroupBox, QHBoxLayout, QLabel,
                                QLineEdit, QMessageBox, QPushButton,
-                               QTableWidget, QTableWidgetItem, QTabWidget,
+                               QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget, QAbstractItemView)
 
 from ..config import config_dir
@@ -231,50 +231,3 @@ class SourceTab(QWidget):
                 export_csv(self.records, p)
             except (OSError, ValueError) as exc:
                 QMessageBox.warning(self, "Exportação", str(exc))
-
-
-class TrafficFeedsPanel(QWidget):
-    def __init__(self, cfg, parent=None):
-        super().__init__(parent)
-        self.tabs = QTabWidget()
-        self.sources = {}
-        outer = QVBoxLayout(self)
-        toolbar = QHBoxLayout()
-        all_map = QPushButton("Mapa unificado (OpenStreetMap)")
-        all_map.clicked.connect(self.open_map)
-        all_refresh = QPushButton("Atualizar todas as fontes")
-        all_refresh.clicked.connect(self.refresh_all)
-        toolbar.addWidget(all_map)
-        toolbar.addWidget(all_refresh)
-        toolbar.addStretch(1)
-        outer.addLayout(toolbar)
-        outer.addWidget(self.tabs, 1)
-        for kind, title in (("ADS-B", "Aviões · 1090 MHz"), ("AIS", "Navios · 162 MHz"),
-                            ("Sonda", "Radiossondas · 400 MHz")):
-            tab = SourceTab(kind, cfg)
-            self.sources[kind] = tab
-            self.tabs.addTab(tab, title)
-        self.timer = QTimer(self)
-        self.timer.setInterval(5000)
-        self.timer.timeout.connect(self.refresh_auto)
-        self.timer.start()
-
-    def refresh_auto(self):
-        for tab in self.sources.values():
-            if tab.auto.isChecked():
-                tab.refresh()
-
-    def refresh_all(self):
-        for tab in self.sources.values():
-            tab.refresh(force=True)
-
-    def open_map(self):
-        positions = [p for tab in self.sources.values() for p in tab.records]
-        if not positions:
-            QMessageBox.information(self, "Mapa de tráfego", "Nenhuma posição recebida. Configure e atualize as fontes.")
-            return
-        try:
-            path = export_map(positions, config_dir() / "mapa_trafego_sdr.html")
-            QDesktopServices.openUrl(QUrl.fromLocalFile(str(path)))
-        except OSError as exc:
-            QMessageBox.warning(self, "Mapa de tráfego", f"Erro ao gerar mapa: {exc}")
