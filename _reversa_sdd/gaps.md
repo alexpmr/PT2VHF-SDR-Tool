@@ -29,8 +29,15 @@
 - 🔴 `recepcao-sdr`: `SourceError` de rtl_tcp/SoapySDR fora da faixa não é tratado (dívida D2).
 - 🔴 `painel-web`: falta teste que garanta que nenhuma rota de escrita apareça.
 
-- 🟡 `diagnostico-e-recursos`: `mark_window_close` e `mark_update_exit` sem chamador (Pergunta 6).
+- 🟡 `diagnostico-e-recursos`: `mark_window_close` e `mark_update_exit` sem chamador; decidido ligar (Pergunta 6).
 - 🟡 `radiossonda-rs41`: docstring D9 ainda desatualizada.
 
 ## Backlog
 - 🟢 Auto contínuo, favoritos por uso em menu suspenso, ADS-B e ACARS nativos e zoom FFT estão implementados na v1.0.9 (código e testes sintéticos); falta homologação com RF real (tabela acima).
+
+## Decisões de 28/11/2026 (Perguntas 2 a 6), código ainda não alterado
+- Remover iGate órfão (`aprs_igate.py`, `ui/igate_panel.py`).
+- Remover `SatellitePanel` e `TrafficFeedsPanel`; biblioteca orbital fica.
+- `check_updates` liga ou desliga a verificação automática; `auto_update` segue para instalar ou perguntar.
+- DCS entra no escopo de `tons-dtmf-ctcss` (novo, 🔴).
+- Ligar `mark_window_close` e `mark_update_exit`.

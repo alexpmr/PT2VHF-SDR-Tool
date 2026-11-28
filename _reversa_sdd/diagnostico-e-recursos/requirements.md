@@ -75,7 +75,7 @@ Então a CPU é 50 %
 |-----------|--------|---------------|
 | Log de falhas, não bloquear abertura | Must | Investigação do P0 #8 |
 | Medidor, rotação | Should | Diagnóstico do operador |
-| Ligar `mark_window_close`/`mark_update_exit` | Could | Distinguir OTA de queda |
+| Ligar `mark_window_close`/`mark_update_exit` | Should | Distinguir OTA de queda; decisão do mantenedor (28/11/2026) |
 
 ## Rastreabilidade de Código
 

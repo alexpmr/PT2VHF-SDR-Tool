@@ -24,7 +24,7 @@
 **Pergunta:** O código órfão do iGate deve ser removido ou mantido como reserva documentada?
 **Impacto:** Remover elimina uma capacidade de envio desligada; manter exige um teste que garanta que ela continua fora da UI.
 
-**Resposta:** <!-- pendente -->
+**Resposta:** Remover. Decisão do mantenedor (28/11/2026): apagar `pt2vhf/aprs_igate.py`, `pt2vhf/ui/igate_panel.py` e os testes que só cobrem o iGate. ✅ Resolvida (código ainda não alterado).
 
 ---
 
@@ -35,7 +35,7 @@
 **Pergunta:** Esses painéis devem voltar à interface ou ser removidos?
 **Impacto:** Define se RF-06 de satélites fica Could ou sai da spec.
 
-**Resposta:** <!-- pendente -->
+**Resposta:** Remover. Decisão do mantenedor (28/11/2026): apagar `SatellitePanel` (e a criação em `ui/main_window.py:300,675`) e `TrafficFeedsPanel`. A biblioteca orbital (`satellites.py`) fica, porque nada na resposta pede para apagá-la. ✅ Resolvida (código ainda não alterado).
 
 ---
 
@@ -46,7 +46,7 @@
 **Pergunta:** `check_updates` deve ser removido ou passar a desligar a verificação?
 **Impacto:** Muda T-08 de atualizacao-ota e a lista de chaves de DEFAULTS.
 
-**Resposta:** <!-- pendente -->
+**Resposta:** Manter a verificação. Leitura escolhida: a verificação automática continua ligada por padrão e `check_updates` passa a ser a chave que a liga ou desliga (os disparos de 12 s e do timer em `ui/main_window.py:734-736` só rodam se `check_updates` for verdadeiro). `auto_update` continua decidindo entre instalar sozinho ou perguntar (`ui/assist_panels.py:291`). A busca manual funciona sempre. Motivo: hoje a verificação roda sem nenhuma chave que a controle e `auto_update` já tem outro papel, então apagar `check_updates` deixaria o operador sem como desligar só a verificação. ✅ Resolvida (código ainda não alterado).
 
 ---
 
@@ -57,7 +57,7 @@
 **Pergunta:** DCS é desejado, ou fica explicitamente fora do escopo?
 **Impacto:** Se fora de escopo, a lacuna vira 🟢 "não suportado por decisão".
 
-**Resposta:** <!-- pendente -->
+**Resposta:** DCS fica dentro do escopo. Decisão do mantenedor (28/11/2026). Passa a ser requisito novo de `tons-dtmf-ctcss`, ainda não implementado. ✅ Resolvida.
 
 ---
 
@@ -68,4 +68,4 @@
 **Pergunta:** Esses marcadores devem ser ligados no `closeEvent` e na saída por OTA?
 **Impacto:** Ligar ajuda a investigar o fechamento com falha no Windows (#8) e o P0 do OTA.
 
-**Resposta:** <!-- pendente -->
+**Resposta:** Manter os marcadores e ligá-los: `mark_window_close` nas fases do `closeEvent` e `mark_update_exit` na saída por OTA. Decisão do mantenedor (28/11/2026). ✅ Resolvida (código ainda não alterado).

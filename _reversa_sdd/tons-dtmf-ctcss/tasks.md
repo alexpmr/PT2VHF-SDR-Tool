@@ -27,9 +27,14 @@
 - [ ] TT-01, DTMF e CTCSS sintéticos (`tests/test_decoders.py`)
 - [ ] TT-02, Tone squelch com tom errado
 
+- [ ] T-05, Detector DCS (134,4 bit/s, palavra Golay 23,12, normal e invertido) e squelch por código
+  - Origem no legado: ausente; Decisão do mantenedor (28/11/2026)
+  - Critério de pronto: códigos sintéticos detectados nas duas polaridades e sem falso positivo em ruído; teste com rádio real depois
+  - Confiança: 🔴 (novo)
+
 ## Ordem Sugerida
 1. T-01, T-02, T-03.
 2. T-04.
 
 ## Lacunas Pendentes (🔴)
-- Decidir se DCS entra no escopo.
+- DCS (T-05) não implementado.

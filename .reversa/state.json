@@ -95,7 +95,7 @@
         "corrections": 2
       },
       "questions": 6,
-      "answered": 1,
+      "answered": 6,
       "confidence": "92%",
       "files": [
         "_reversa_sdd/confidence-report.md",
@@ -124,7 +124,8 @@
         "idiomas-e-configuracoes"
       ],
       "code_spec_coverage": "122/122 funcionais (23 n/a)",
-      "confidence": "92%"
+      "confidence": "92%",
+      "decisoes_2026_11_28": "Q2 remover iGate; Q3 remover SatellitePanel/TrafficFeedsPanel; Q4 check_updates controla a verificação; Q5 DCS no escopo; Q6 ligar marcadores. Código não alterado."
     }
   },
   "engines": [

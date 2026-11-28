@@ -32,7 +32,7 @@ Calcula a posição (azimute, elevação, distância) e o Doppler de recepção 
 | RF-03 | Passagens das próximas 24 h | Should | Tabela AOS/pico/LOS/el máx |
 | RF-04 | Sintonizar com Doppler | Should | Botão sintoniza a frequência corrigida |
 | RF-05 | Seguir Doppler | Could | Retuna só acima do horizonte |
-| RF-06 | Painel acessível na UI | Could | 🔴 hoje fora das abas |
+| RF-06 | Remover o painel fora das abas | Should | `SatellitePanel` apagado e nenhuma referência na janela. 🟢 Decisão do mantenedor (28/11/2026) |
 
 ## Requisitos Não Funcionais
 
@@ -67,7 +67,7 @@ Então o VFO não muda
 | Requisito | MoSCoW | Justificativa |
 |-----------|--------|---------------|
 | Biblioteca orbital (TLE, SGP4, Doppler, passagens) | Should | Preservada de propósito |
-| Painel na UI | Could | Removido das abas |
+| Painel na UI | Won't | Removido das abas; o código do painel será apagado (decisão do mantenedor (28/11/2026)) |
 
 ## Rastreabilidade de Código
 

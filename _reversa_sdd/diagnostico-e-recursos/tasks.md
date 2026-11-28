@@ -14,9 +14,9 @@
   - Critério de pronto: `test_qt_lifecycle_markers_do_not_claim_clean_native_exit`, `test_window_close_phases_distinguish_ota_without_claiming_clean_exit`
   - Confiança: 🟢
 - [ ] T-03, Chamar `mark_window_close` no `closeEvent` e `mark_update_exit` na saída por OTA
-  - Origem no legado: ausente na v1.0.9 (funções sem chamador)
+  - Origem no legado: ausente na v1.0.9 (funções sem chamador); Decisão do mantenedor (28/11/2026): manter e ligar
   - Critério de pronto: fechar com e sem OTA deixa as quatro fases no log
-  - Confiança: 🟡 (melhoria, não comportamento atual)
+  - Confiança: 🟢 decisão; código ainda não alterado
 - [ ] T-04, `ProcessResourceSampler` e `process_rss_bytes`
   - Origem no legado: `pt2vhf/resource_monitor.py:15-89`
   - Critério de pronto: `test_cpu_usage_percent_is_normalized_to_logical_cores`, `test_nonpositive_interval_and_unavailable_rss_do_not_invent_data`

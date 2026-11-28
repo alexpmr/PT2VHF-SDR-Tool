@@ -64,4 +64,4 @@
 
 ## Lacunas Pendentes (🔴)
 - Homologar ADS-B e AIS ao vivo com RF real.
-- Remover ou ligar `TrafficFeedsPanel`.
+- Remover `TrafficFeedsPanel` (decisão do mantenedor (28/11/2026); aguarda autorização para mudar o código).

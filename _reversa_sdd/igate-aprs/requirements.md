@@ -26,7 +26,7 @@ Ponte receptora RF → APRS-IS. **A interface e o acionamento foram removidos de
 |----|-----------|-----------|-------------------|
 | RF-01 | Nenhum envio APRS-IS na UI atual | Must | Nenhum caminho da janela instancia `ReceiveOnlyIGate` |
 | RF-02 | Filtros e qAO (código remanescente) | Won't | Testes unitários existentes |
-| RF-03 | Remover ou documentar o código órfão | Should | Decisão do mantenedor 🔴 |
+| RF-03 | Remover o código órfão | Must | `aprs_igate.py` e `ui/igate_panel.py` apagados; nenhum import restante. 🟢 Decisão do mantenedor (28/11/2026): remover |
 
 ## Requisitos Não Funcionais
 
@@ -58,7 +58,7 @@ Então é descartado
 |-----------|--------|---------------|
 | Nenhum envio | Must | Decisão de produto |
 | Funcionalidade de iGate | Won't | Removida na v0.10.0 |
-| Limpeza do órfão | Should | Pedido do BACKLOG |
+| Limpeza do órfão | Must | Pedido do BACKLOG e decisão de 28/11/2026 |
 
 ## Rastreabilidade de Código
 

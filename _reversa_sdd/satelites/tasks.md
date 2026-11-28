@@ -42,4 +42,4 @@
 3. T-06 após decisão.
 
 ## Lacunas Pendentes (🔴)
-- Painel fora das abas: reintroduzir, mover para Ferramentas ou remover.
+- Nenhuma de decisão. Decisão do mantenedor (28/11/2026): remover `SatellitePanel`; a biblioteca orbital fica (aguarda autorização para mudar o código).

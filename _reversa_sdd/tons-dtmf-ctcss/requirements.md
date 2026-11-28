@@ -27,6 +27,7 @@ Detecta teclas DTMF e o subtom CTCSS no áudio NFM e usa o CTCSS como tone squel
 | RF-02 | Detectar CTCSS | Should | 88,5 Hz sintético reconhecido |
 | RF-03 | Tone squelch | Should | Áudio só com o tom configurado |
 | RF-04 | Mostrar o tom medido | Should | `status["ctcss"]` |
+| RF-05 | Detectar DCS (código digital) e usar no tone squelch | Should | Código DCS sintético (normal e invertido) reconhecido; squelch abre só com o código configurado. 🔴 Não implementado; decisão do mantenedor (28/11/2026) |
 
 ## Requisitos Não Funcionais
 
@@ -61,6 +62,7 @@ Então status["ctcss"] fica None
 |-----------|--------|---------------|
 | CTCSS e tone squelch | Should | Uso em repetidoras |
 | DTMF | Should | Diagnóstico |
+| DCS | Should | Entra no escopo (decisão do mantenedor (28/11/2026)) |
 
 ## Rastreabilidade de Código
 

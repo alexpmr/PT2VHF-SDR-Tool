@@ -55,7 +55,7 @@ A confiança mede o quanto as specs batem com o código da v1.0.9. Os 🔴 resta
 
 Detalhadas em [gaps.md](gaps.md). Resumo:
 - **Homologação com RF e Windows real** — RS41, OTA, ADS-B/AIS, ACARS, HF do V4/V4L, SDRplay, S-meter, CAT e o fechamento com falha no Windows (#8).
-- **Decisões do mantenedor** — iGate órfão, painéis órfãos, `check_updates`, DCS, marcadores de fechamento sem chamador. `questions.md#pergunta-2` a `#pergunta-6`
+- **Decisões do mantenedor** — respondidas em 28/11/2026 (Perguntas 2 a 6); falta aplicar no código.
 
 ---
 
@@ -64,7 +64,7 @@ Detalhadas em [gaps.md](gaps.md). Resumo:
 - [x] Decidir a base (Pergunta 1): v1.0.9.
 - [ ] `radiossonda-rs41` e `atualizacao-ota` têm os P0 abertos; priorizar a homologação real.
 - [ ] `memorias-e-favoritos` — tratar JSON corrompido na abertura (`memory.py:131-143`, risco de o programa não abrir).
-- [ ] Unificar `check_updates`/`auto_update` e levar as chaves soltas para `DEFAULTS` (D8).
+- [ ] `check_updates` passa a controlar a verificação automática; levar as chaves soltas para `DEFAULTS` (D8).
 - [ ] Ligar `mark_window_close`/`mark_update_exit` para investigar o #8 (Pergunta 6).
 
 ---

@@ -49,7 +49,7 @@
 Texto de status no painel com contagem e erro. 🟢
 
 ## Riscos e Lacunas
-- 🟢 `TrafficFeedsPanel` órfão: definido em `ui/traffic_panel.py:236` e não usado em nenhum outro arquivo [Revisão: 🟡→🟢].
+- 🟢 `TrafficFeedsPanel` órfão: definido em `ui/traffic_panel.py:236` e não usado em nenhum outro arquivo [Revisão: 🟡→🟢]. Decisão do mantenedor (28/11/2026): remover.
 - 🟢 Divergência resolvida: re-extração sobre a v1.0.9 confirma ADS-B nativo e AIS embarcado.
 - 🔴 ADS-B e AIS ao vivo só testados com IQ sintético; homologação com antena e RF real pendente.
 - 🟡 O AIS-catcher é um binário de terceiros (GPL-3.0) empacotado pelo CI (`packaging/prepare_ais_catcher.sh`).

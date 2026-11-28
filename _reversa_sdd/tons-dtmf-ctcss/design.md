@@ -38,4 +38,4 @@ DTMF: `_buf`, `_last`, `_count`, `_emitted`. CTCSS: `_buf`, `tone`, `level`. �
 Lista de DTMF no painel; tom medido no painel e na memória. 🟢
 
 ## Riscos e Lacunas
-- 🔴 DCS (código digital) não é suportado.
+- 🔴 DCS (código digital) não é suportado. Decisão do mantenedor (28/11/2026): entra no escopo (RF-05, T-05).

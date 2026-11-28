@@ -34,10 +34,10 @@
   - Origem no legado: `pt2vhf/updater.py:352-270`, `pt2vhf/ui/assist_panels.py:452-464`
   - Critério de pronto: mensagem e arquivo apagado
   - Confiança: 🟢
-- [ ] T-08, Resolver `check_updates` × `auto_update`
-  - Origem no legado: `pt2vhf/config.py:86`, `pt2vhf/ui/assist_panels.py:291`
-  - Critério de pronto: uma única chave documentada em DEFAULTS
-  - Confiança: 🟡
+- [ ] T-08, `check_updates` controla a verificação automática
+  - Origem no legado: `pt2vhf/config.py:86`, `pt2vhf/ui/main_window.py:734-736`, `pt2vhf/ui/assist_panels.py:291`; Decisão do mantenedor (28/11/2026)
+  - Critério de pronto: com `check_updates` falso não há verificação automática; a busca manual continua; `auto_update` entra em DEFAULTS
+  - Confiança: 🟢 decisão; código ainda não alterado
 - [ ] T-10, Handshake READY e diagnóstico `-ProbeOnly`
   - Origem no legado: `pt2vhf/updater.py:245-349`, `scripts/apply-update.ps1`, `pt2vhf/ui/assist_panels.py:366-450`
   - Critério de pronto: `test_ota_helper_handshake_v1.py` e `test_ota_launch_diagnostics_v103.py` passam

@@ -31,4 +31,4 @@
 3. T-03 só com autorização.
 
 ## Lacunas Pendentes (🔴)
-- Remover ou manter o código órfão.
+- Nenhuma de decisão. Decisão do mantenedor (28/11/2026): remover o código órfão (aguarda autorização para mudar o código).
