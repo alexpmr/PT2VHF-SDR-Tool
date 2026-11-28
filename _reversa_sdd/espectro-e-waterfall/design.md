@@ -6,7 +6,11 @@
 |---------|-----------|---------|------------|
 | `compute_spectrum` | `(iq, nfft, max_frames=8, window="blackmanharris")` | `np.ndarray \| None` | dBFS com fftshift; None se o bloco < nfft |
 | `Engine.wf_lines` | deque de `(spec_db, center, fs)` | — | Consumido pela UI; limpo ao retunar |
-| `SpectrumWaterfall.add_line` | `(spec_db, center, fs)` | — | Desloca histórico se o centro mudou |
+| `SpectrumWaterfall.add_line` | `(spec_db, center, fs)` | — | Guarda a linha nativa; redesenha na posição RF original |
+| `SpectrumWaterfall.add_zoom_line` | `(spec_db, zoom_center, zoom_fs, …)` | — | Linha do zoom FFT |
+| Sinal `viewChanged(float, float)` | centro, largura da vista (Hz) | — | Alimenta `Engine.zoom_view` |
+| `ZoomSpectrum` | `(fs, center, zoom_center, span_hz)` | — | `feed(iq)`, `covers(...)`, `ready`, `spectrum()` |
+| `Engine.zoom_view` / `wf_zoom_lines` | `(centro, largura) \| None` / deque(200) | — | |
 | `SpectrumWaterfall.set_vfo` | `(vfo, low, high)` | — | Desenha a banda passante |
 | `set_levels` / `auto_levels` | `(min_db, max_db)` / `()` | — / `(min, max)` | |
 | `set_colormap` | `(name)` | — | Chave de `COLORMAPS` |
@@ -40,8 +44,9 @@
 | Decisão | Evidência no código | Confiança |
 |---------|---------------------|-----------|
 | Cálculo FFT na thread DSP, desenho na UI | `engine.py:374`, `ui/waterfall.py:449` | 🟢 |
-| Redução por máximo, não por média | `ui/waterfall.py:221-223` | 🟢 |
-| Deslocar histórico ao mudar centro (estilo KiwiSDR) | `ui/waterfall.py:236` | 🟢 |
+| Redução por potência média (antes máximo, trocado na v1.0.6) | `ui/waterfall.py:315-365` | 🟢 |
+| Zoom FFT por DDC em vez de FFT maior da banda toda | `dsp/zoom.py:1-10` | 🟢 |
+| Histórico nativo redesenhado na posição RF original ao mudar centro | `ui/waterfall.py:340-385` | 🟢 |
 | Nunca sintonizar fora do IQ adquirido (v0.13.2/0.13.3) | `ui/waterfall.py:509-527`, CHANGELOG | 🟢 |
 
 ## Estado Interno
@@ -51,5 +56,6 @@
 Nenhum log específico; erros de sintonia aparecem na barra de status. 🟢
 
 ## Riscos e Lacunas
-- 🔴 Auto de níveis contínuo pedido no backlog; hoje é ação única.
+- 🟢 Auto de níveis contínuo entregue na v1.0.9 (reaplica a cada 1 s).
+- 🔴 Zoom FFT e Auto contínuo sem homologação com RF real.
 - 🟡 Com FFT grande em UHF, o piso fixo deixa a tela preta (relato do operador).

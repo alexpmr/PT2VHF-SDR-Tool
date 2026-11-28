@@ -23,17 +23,25 @@
   - Critério de pronto: mudança de centro desloca as colunas
   - Confiança: 🟢
 - [ ] T-05, Clique, duplo clique, arraste da banda passante e pan
-  - Origem no legado: `pt2vhf/ui/waterfall.py:509-400`, `pt2vhf/ui/main_window.py:1994-2071`
+  - Origem no legado: `pt2vhf/ui/waterfall.py:509-600`, `pt2vhf/ui/main_window.py:601-607,1989-2001,2059` (`select_transmission`, `select_transmission_centered`, `_pan_to`)
   - Critério de pronto: `tests/test_waterfall_click_to_tune.py` passa
   - Confiança: 🟢
 - [ ] T-06, Níveis manual e automático, atalho Ctrl+L
   - Origem no legado: `pt2vhf/ui/waterfall.py:178-195`, `ui/main_window.py:753,2364`
   - Critério de pronto: percentis aplicados
   - Confiança: 🟢
-- [ ] T-07, Auto de níveis contínuo (backlog)
-  - Origem no legado: não existe; pedido registrado na memória do projeto
-  - Critério de pronto: ligado, o piso acompanha o ruído sem tela preta acima de 800 MHz
-  - Confiança: 🔴
+- [ ] T-07, Auto de níveis contínuo
+  - Origem no legado: `pt2vhf/ui/main_window.py:418-421,690-694,2345-2357`
+  - Critério de pronto: `test_auto_levels_button_is_a_persistent_toggle` passa
+  - Confiança: 🟢
+- [ ] T-08, Zoom FFT com DDC contínuo
+  - Origem no legado: `pt2vhf/dsp/zoom.py`, `pt2vhf/engine.py:235-245,370-383`
+  - Critério de pronto: testes de zoom de `test_v109_backlog.py` passam, sem alias fora da vista
+  - Confiança: 🟢
+- [ ] T-09, Rasterização por vista com potência média
+  - Origem no legado: `pt2vhf/ui/waterfall.py:284-385`
+  - Critério de pronto: `test_v106_waterfall_sidebar.py` passa
+  - Confiança: 🟢
 
 ## Tarefas de Teste
 
@@ -45,7 +53,7 @@
 1. T-01 e T-02 (dados).
 2. T-03 e T-04 (desenho).
 3. T-05 e T-06 (interação).
-4. T-07 só com aprovação do backlog.
+4. T-07 a T-09 (v1.0.x).
 
 ## Lacunas Pendentes (🔴)
-- Definir o comportamento do Auto contínuo (frequência de atualização, histerese).
+- Homologar o zoom FFT e o Auto contínuo com RF real em UHF (relato de tela preta acima de 800 MHz).
