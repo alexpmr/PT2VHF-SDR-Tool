@@ -1,11 +1,10 @@
-"""Regressões da v0.9.0: FI +12kHz, estrutura de decoder, APRS RX-only, satélites."""
+"""Regressões da v0.9.0: FI +12kHz, estrutura de decoder e biblioteca orbital de satélites."""
 from __future__ import annotations
 
 import datetime as dt
 import numpy as np
 import pytest
 
-from pt2vhf.aprs_igate import gate_line, ReceiveOnlyIGate, clean_call
 from pt2vhf.sonde_rx import ChannelIQ, build_decoder_commands
 from pt2vhf.satellites import parse_tles, receive_doppler_hz, look_angle, next_passes
 
@@ -43,23 +42,6 @@ def test_sonde_channel_rejects_out_of_band():
     assert b[-1] == "402500000"
 
 
-def test_aprs_rf_rx_only_rejects_internet_retransmit_and_blocked_path():
-    assert clean_call("pt2vhf-10") == "PT2VHF-10"
-    assert gate_line("PY2SIM-9>APRS,WIDE1-1:!1234.00S/04800.00W-test", "PT2VHF") == (
-        "PY2SIM-9>APRS,WIDE1-1,qAO,PT2VHF:!1234.00S/04800.00W-test")
-    assert gate_line("PY2SIM>APRS,TCPIP*:!1234", "PT2VHF") is None
-    assert gate_line("PY2SIM>APRS,RFONLY:!1234", "PT2VHF") is None
-    assert gate_line("PY2SIM>APRS,WIDE1-1:}THIRDPARTY", "PT2VHF") is None
-    assert gate_line("PY2SIM>APRS:hello\nother", "PT2VHF") is None
-    with pytest.raises(ValueError):
-        ReceiveOnlyIGate("PT2VHF", "not-verified-passcode")
-    worker = ReceiveOnlyIGate("PT2VHF", "12345")
-    assert worker.submit("PY2SIM>APRS:!packet")
-    assert not worker.submit("PY2SIM>APRS:!packet")
-    assert worker.dropped == 1
-    assert worker.sent == 0  # não dispara conexão nem TX RF sem start()
-
-
 ISS_TLE = """ISS (ZARYA)
 1 25544U 98067A   24278.39451442  .00011847  00000-0  20648-3 0  9994
 2 25544  51.6420 143.3000 0006993 222.0601 245.1151 15.48846096473965
@@ -95,7 +77,7 @@ def test_mainwindow_contains_new_decoder_and_orbital_panels(qt_lifecycle):
         assert w.decoder_tabs.tabText(2) == "AIS"
         assert "Satélites" not in [w.tabs.tabText(i) for i in range(w.tabs.count())]
         assert not hasattr(w, "igate_panel")
-        assert hasattr(w, "sat_panel")  # módulo preservado; aba removida
+        assert not hasattr(w, "sat_panel")  # painel removido; biblioteca orbital preservada
         assert w.engine.iq_listeners == []
         assert w.sonde_panel.start.isEnabled()
     finally:
