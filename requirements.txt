@@ -3,6 +3,7 @@ scipy>=1.11
 PySide6==6.11.3
 pyqtgraph>=0.13.3
 sounddevice>=0.4.6
+pyserial>=3.5
 pyrtlsdr[lib]>=0.3.0
 sgp4>=2.23
 pyrnnoise==0.4.5

@@ -77,6 +77,10 @@ class Receiver:
         self.nr = NoiseReduction(AUDIO_RATE)
         self.notch = Notch(AUDIO_RATE)
         self.tones = ToneFilters(AUDIO_RATE)
+        # Fonte de áudio já demodulado (placa de som / rádio físico): o modo
+        # escolhido não demodula de novo; o áudio passa direto aos filtros.
+        self.passthrough = False
+        self._pt_dec = Decimator(IF_RATE // AUDIO_RATE, cutoff=0.95, numtaps=61)
         self._build_mode()
 
     # ------------------------------------------------------------------ config
@@ -140,6 +144,8 @@ class Receiver:
     # --------------------------------------------------------------- processo
     def process(self, iq: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Processa um bloco IQ. Retorna (áudio_saída, áudio_para_decodificadores)."""
+        if self.passthrough:
+            return self._process_passthrough(iq)
         x = self.nco.process(iq)
         x = self.stage1.process(x)
         if self.keep_if:  # IQ a 240 kHz centrado no VFO (assistente de sintonia)
@@ -165,6 +171,17 @@ class Receiver:
                 a = self.agc.process(a)
             else:
                 a = a * np.float32(0.5)
+        return self._finish(a, raw)
+
+    def _process_passthrough(self, iq: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Áudio já demodulado: parte real do sinal analítico, a 48 kHz."""
+        x = self.stage1.process(iq)
+        x = self._pt_dec.process(x)
+        self.signal_db = power_db(x)
+        a = np.real(x).astype(np.float32)
+        return self._finish(a * np.float32(0.5), a)
+
+    def _finish(self, a: np.ndarray, raw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         open_ = self.squelch.update(self.signal_db, len(a))
         a = self.tones.process(a)
         a = self.notch.process(a)

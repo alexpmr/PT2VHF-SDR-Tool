@@ -297,7 +297,7 @@ class MainWindow(QMainWindow):
         self.settings_tabs.addTab(_scroll(self.display_panel), "Display")
         self.settings_tabs.addTab(_scroll(self.settings_panel), "Geral · Web · Atualizações")
         self.rigctl_panel = RigCtlPanel(self.cfg, lambda: (self.engine.vfo, self.mode))
-        self.settings_tabs.addTab(_scroll(self.rigctl_panel), "CAT · Hamlib")
+        self.settings_tabs.addTab(_scroll(self.rigctl_panel), "CAT · Rádio")
         self.pages = {}
         for key, title, w in (("rx", "Receptor", self.main_split),
                               ("mem", "Memórias / Varredura", _scroll(self.mem_panel)),
@@ -795,6 +795,7 @@ class MainWindow(QMainWindow):
         from ..sources.mirics import SOURCE_NAME as RSP_SOURCE, is_rsp_device, MISSING_DRIVER
         from ..sources.rtlsdr_source import RtlSdrSource
         from ..sources.sim_sources import SimulatorSource, WavIQSource
+        from ..sources.audio_source import AUDIO_SOURCE, RADIO_SOURCE, SoundCardSource
         name = opts["source"]
         fs = opts["sample_rate"]
         # RF frequencies remain public, while the hardware is tuned at RF+LO.
@@ -846,6 +847,17 @@ class MainWindow(QMainWindow):
                 src.name = ("SDRplay API" if props.get("driver", "").lower() in ("sdrplay", "sdrplay3")
                             else "Mirics / MSi-SDR")
                 self.cfg["soapy_args"] = descriptor
+            elif name in (AUDIO_SOURCE, RADIO_SOURCE):
+                kind = "af" if name == RADIO_SOURCE else opts.get("audio_kind", "af")
+                lo = float(opts.get("audio_center_mhz", 7.1)) * 1e6
+                src = SoundCardSource(opts.get("audio_device") or None, kind,
+                                      int(opts.get("audio_rate", 48_000)),
+                                      self.engine.vfo if kind == "af" else lo, name=name)
+                if kind == "iq":
+                    self.engine.vfo = lo
+                self.cfg.update(audio_in_device=opts.get("audio_device", ""), audio_in_kind=kind,
+                                audio_in_rate=int(opts.get("audio_rate", 48_000)),
+                                audio_in_center_mhz=float(opts.get("audio_center_mhz", 7.1)))
             else:
                 src = WavIQSource(opts["file"])
                 if src.sample_rate % 240_000:
@@ -899,6 +911,10 @@ class MainWindow(QMainWindow):
         self.cfg.update(device_index=opts.get("device_index", 0), device_name=self.rx_panel.device.currentText())
         if name in ("RTL-SDR", "rtl_tcp", "SoapySDR", RSP_SOURCE):
             self.cfg["rx_ever_connected"] = True
+        if name == RADIO_SOURCE:
+            self.rigctl_panel.start_for_radio_source()
+            self.statusBar().showMessage(
+                "Rádio físico: áudio pela placa de som, frequência sincronizada por CAT (sem PTT).", 8000)
         self._update_lcd()
 
     def stop_source(self):
@@ -907,6 +923,7 @@ class MainWindow(QMainWindow):
         self._stop_scan()
         self._sscan_stop()
         self.engine.stop()
+        self.rigctl_panel.release_radio_source()
         self._set_running_ui(False)
         self.rx_panel.info.setText("Parado")
         self.status_src.setText("Parado")
@@ -1877,7 +1894,7 @@ class MainWindow(QMainWindow):
             return False
         return True
 
-    # ================================================================== CAT · Hamlib
+    # ================================================================== CAT · Rádio
     def _cat_received(self, freq: float, mode: str):
         """Sincronização de recepção somente, sem PTT nem transmissão."""
         if not 24_000 <= freq <= 1_766_000_000:
@@ -1886,9 +1903,10 @@ class MainWindow(QMainWindow):
         if not self._freq_supported(freq):
             self.rigctl_panel.status.setText("CAT: o receptor SDR não suporta esta frequência")
             return
-        if mode and mode in MODES:
+        if mode and mode in MODES and mode != self.mode:
             self.set_mode(mode)
-        self.tune(freq)
+        if abs(freq - self.engine.vfo) >= 1:
+            self.tune(freq)
 
     # ================================================================== configurações / web
     def _setting_changed(self, key, value):
