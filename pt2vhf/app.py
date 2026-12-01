@@ -257,6 +257,62 @@ def selftest() -> int:
     except Exception as ex:  # noqa: BLE001
         check(f"Whisper/CTranslate2 empacotados ({ex})", False)
     try:
+        import serial  # noqa: F401
+        from serial.tools import list_ports  # noqa: F401
+        from .cat import CatSync
+
+        class _Radio:  # rádio simulado em memória: só frequência e modo
+            hz, mode, writes = 7_074_000.0, "USB", []
+
+            def read(self):
+                return self.hz, self.mode
+
+            def set_freq(self, hz):
+                self.writes.append(hz)
+                self.hz = hz
+
+            def set_mode(self, mode):
+                self.mode = mode
+                return True
+
+            def close(self):
+                pass
+
+        radio = _Radio()
+        sync = CatSync(lambda: radio, "both")
+        sync.update_sdr(145_570_000, "NFM")
+        sync.step(now=0)
+        tuned = sync.events.get_nowait()[0] in ("status", "tune")
+        sync.update_sdr(7_074_000, "USB")
+        sync.step(now=1)
+        sync.update_sdr(7_100_000, "USB")
+        sync.step(now=2)
+        check("CAT bidirecional sem PTT (pyserial, Kenwood/Yaesu/Icom, rigctld)", tuned and radio.writes == [7_100_000])
+    except Exception as ex:  # noqa: BLE001
+        check(f"CAT serial ({ex})", False)
+    try:
+        import numpy as np
+        from .sources.audio_source import SoundCardSource
+
+        class _Stream:
+            def __init__(self, _cb):
+                pass
+
+            def start(self):
+                pass
+
+            def stop(self):
+                pass
+
+            def close(self):
+                pass
+
+        src = SoundCardSource(None, "af", 48_000, 7.1e6, stream_factory=_Stream)
+        converted = src.convert(np.zeros((2048, 1), np.float32))
+        check("Fonte de áudio do computador / rádio físico (48 kHz → 240 kS/s)", len(converted) == 2048 * 5)
+    except Exception as ex:  # noqa: BLE001
+        check(f"Fonte de áudio ({ex})", False)
+    try:
         import sounddevice
         check(f"Áudio (PortAudio {sounddevice.get_portaudio_version()[1]})", True)
     except Exception as ex:  # noqa: BLE001

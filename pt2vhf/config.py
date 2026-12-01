@@ -19,7 +19,18 @@ DEFAULTS = {
     "source": "RTL-SDR",
     "cat_host": "127.0.0.1",
     "cat_port": 4532,
-    "cat_auto_sync": False,
+    "cat_auto_sync": False,       # legado (v0.8–v1.0.10): seguir o rádio a cada 4 s
+    "cat_backend": "rigctld",     # rigctld | kenwood | yaesu | icom
+    "cat_serial_port": "",
+    "cat_baud": 9600,
+    "cat_civ_address": 0x94,      # IC-7300
+    "cat_direction": "both",      # both | radio_to_sdr | sdr_to_radio
+    "cat_sync_mode": True,
+    "cat_sync_enabled": False,
+    "audio_in_device": "",        # nome do dispositivo de entrada (fonte de áudio)
+    "audio_in_kind": "af",        # af = áudio já demodulado | iq = IQ estéreo (I=E, Q=D)
+    "audio_in_rate": 48_000,
+    "audio_in_center_mhz": 7.1,   # LO do IQ estéreo (só para exibição/sintonia)
     "traffic_ads-b_path": "",
     "traffic_ads-b_auto": False,
     "traffic_ais_path": "",
@@ -113,6 +124,11 @@ class Config(dict):
                 shown.append("915 MHz")
             self["bands_visible"] = shown
             self["bands_v1_migrated"] = True
+        # v1.0.11: o antigo "seguir o rádio a cada 4 s" vira sincronização rádio → SDR.
+        if self.get("cat_auto_sync") and not self.get("cat_sync_migrated", False):
+            self["cat_sync_enabled"] = True
+            self["cat_direction"] = "radio_to_sdr"
+        self["cat_sync_migrated"] = True
 
     def save(self):
         try:

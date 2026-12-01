@@ -130,6 +130,7 @@ class Engine:
         self.stop()
         self.source = source
         self.rx = Receiver(source.sample_rate)
+        self.rx.passthrough = bool(getattr(source, "audio_passthrough", False))
         self._make_decoders()
         self.replay_pos = None
         self.timeshift = (TimeShiftBuffer(source.sample_rate, self.timeshift_seconds)
@@ -215,6 +216,11 @@ class Engine:
         if not src or not rx:
             return
         fs = src.sample_rate
+        if getattr(src, "follows_vfo", False):
+            # áudio de rádio físico: a frequência exibida é a do rádio; sem deslocamento
+            src.set_center_freq(vfo)
+            rx.set_offset(0.0)
+            return
         margin = fs / 2 * 0.9 - abs(rx.bandwidth) / 2
         if not src.tunable or self.hold_center:
             # gravação IQ ou scanner: centro fixo, só desloca o canal dentro da faixa
@@ -290,8 +296,8 @@ class Engine:
 
     # ----------------------------------------------------------- receptores extras
     def add_extra(self, freq: float, mode: str = "NFM", width: float | None = None) -> ExtraReceiver | None:
-        if self.source is None or len(self.extras) >= 4:
-            return None
+        if self.source is None or len(self.extras) >= 4 or getattr(self.source, "audio_passthrough", False):
+            return None  # áudio já demodulado não tem outros canais para ouvir
         ex = ExtraReceiver(self.source.sample_rate, freq, mode, width)
         self.call(lambda _rx: self.extras.append(ex))
         return ex
@@ -426,16 +432,17 @@ class Engine:
                 mix[:n] += a[:n]
             audio = np.tanh(mix).astype(np.float32)
 
+        fm_audio = rx.mode == "NFM" or rx.passthrough
         if self.decoders_enabled.get("ctcss"):
-            tone = self.ctcss.process(raw) if rx.mode == "NFM" else None
+            tone = self.ctcss.process(raw) if fm_audio else None
             self.status["ctcss"] = tone
         tone_ok = True
-        if self.tone_squelch and rx.mode == "NFM":
+        if self.tone_squelch and fm_audio:
             tone = self.status.get("ctcss")
             if tone is None or abs(tone - self.tone_squelch) > 1.0:
                 audio = np.zeros_like(audio)
                 tone_ok = False
-        if rx.mode == "NFM":
+        if fm_audio:
             if self.decoders_enabled.get("aprs"):
                 self.afsk.process(raw)
             if self.decoders_enabled.get("dtmf"):

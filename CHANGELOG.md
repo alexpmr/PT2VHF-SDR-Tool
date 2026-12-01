@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.11] — 2026-12-01 — rádio físico por CAT e áudio do computador
+### CAT bidirecional
+- Nova aba **CAT · Rádio** (antiga "CAT · Hamlib"): sincronização contínua de frequência e, opcionalmente, modo com um rádio físico. Mexeu no dial do rádio, o SDR acompanha; sintonizou no SDR, o rádio acompanha. Direções: bidirecional, só rádio → SDR ou só SDR → rádio. Leitura a cada 0,5 s; se o rádio e o SDR mudarem juntos, vale o rádio.
+- Conexão direta por **USB/serial**, sem programas extras: Kenwood/Elecraft (`FA` de 11 dígitos), Yaesu atuais (FT-991, FT-710, FTDX10, FT-891; `FA` de 9 dígitos) e Icom CI-V (endereço por modelo: IC-7300, IC-705, IC-9700, IC-7610…). Outros rádios continuam pelo Hamlib `rigctld`, agora com conexão persistente.
+- Somente recepção: só existem comandos de frequência e modo (sem `TX`, sem `1C 00`), e a porta serial abre com RTS e DTR desligados, porque muitas interfaces USB usam essas linhas para PTT ou CW.
+- Quem usava "Seguir automaticamente" continua com a sincronização rádio → SDR ligada.
+### Novas fontes de sinal
+- **Áudio do computador**: qualquer entrada de áudio (microfone/linha, USB do rádio, "Mixagem estéreo", cabo virtual). Áudio já demodulado passa direto aos filtros, NR, gravação, painel web e decodificadores APRS/DTMF/CTCSS, sem nova demodulação; o waterfall mostra o espectro do áudio. Também aceita **IQ estéreo** (I = esquerdo, Q = direito, 48/96/192 kHz), com demodulação normal do SDR.
+- **Rádio físico (CAT + áudio)**: o áudio do rádio entra pela placa de som e a frequência exibida segue o rádio pelo CAT nos dois sentidos (liga a sincronização bidirecional ao ligar a fonte e desliga ao parar).
+- Autoteste (`--selftest`) verifica o CAT e a conversão da fonte de áudio.
+### Pendências
+- Homologação com rádio real (Kenwood, Yaesu, Icom e rigctld) e com placa de som real. Testado com rádios simulados e o rádio fictício do Hamlib (`rigctld -m 1`).
+
 ## [1.0.10] — 2026-11-28 — limpeza e controle da busca de atualizações
 ### Atualizações
 - Nova opção em Configurações: **"Procurar versão nova automaticamente"** (ao abrir e a cada 6 h). Desmarcada, o programa só procura quando você clica em "Verificar agora". A opção de instalar sozinho ou perguntar continua igual.

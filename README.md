@@ -48,6 +48,12 @@ Plataforma inicial: **Windows** (também roda em Linux/macOS).
 - **Testes**: regressões dos módulos de tela, relatórios de diagnóstico e de formato GPX/KML.
 
 
+### Novo na v1.0.11 — rádio físico por CAT e áudio do computador
+- **CAT bidirecional** (aba *CAT · Rádio*): frequência e modo sincronizados entre um rádio físico e o SDR, nos dois sentidos ou em um só. Conexão direta USB/serial para Kenwood/Elecraft, Yaesu (FT-991, FT-710, FTDX10, FT-891) e Icom CI-V, ou Hamlib `rigctld` para os demais. **Sem PTT**: só comandos de frequência/modo e porta serial com RTS/DTR desligados.
+- **Fonte "Áudio do computador"**: entrada de som (linha, USB do rádio, mixagem estéreo) como áudio já demodulado, que vai direto para filtros, gravação e decodificadores APRS/DTMF/CTCSS; ou IQ estéreo de 48/96/192 kHz.
+- **Fonte "Rádio físico (CAT + áudio)"**: ouve o próprio rádio pela placa de som, com o display e o waterfall seguindo o dial do rádio.
+- Testado com rádios simulados e com `rigctld -m 1` (Hamlib). Homologação com rádio e placa de som reais pendente.
+
 ### Novo na v0.9.0 — RS41 por IQ, órbitas e APRS iGate
 - RS41 diretamente do IQ do SDR: aba Decodificadores > RS41 IQ ao vivo, 400–406 MHz. A aplicação reutiliza a captura atual, converte para IQ complex int16 em 48 kS/s e conecta os programas externos fsk_demod e rs41mod (radiosonde_auto_rx). O Setup e o Portable Windows embarcam fsk_demod (LGPL-2.1) e rs41mod (GPL-3.0), com licenças e código-fonte correspondente em `_internal/sonde_decoders`; um caminho configurado pelo usuário substitui a cópia embarcada. Pelo código-fonte, gere-os com `bash packaging/build_sonde_decoders.sh native`.
 - Satélites: TLE/SGP4 com previsão de passagens, azimute, elevação e correção Doppler opcional em recepção. Dependência sgp4 incluída; requer TLE do usuário. Não controla rotor ou PTT.
