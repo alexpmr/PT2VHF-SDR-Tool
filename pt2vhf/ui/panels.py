@@ -26,9 +26,12 @@ from ..sources.network_sources import soapy_devices
 from ..sources.mirics import (SOURCE_NAME as RSP_SOURCE, enumerate_rsp_devices,
                               is_rsp_device, MISSING_DRIVER)
 from ..sources.rtlsdr_source import list_devices
+from ..sources.audio_source import AUDIO_SOURCE, INPUT_RATES, RADIO_SOURCE, list_input_devices
 
 STEPS = [10, 50, 100, 500, 1000, 2500, 5000, 6250, 8330, 9000, 10000, 12500, 25000, 50000, 100000]
-SOURCES = ["RTL-SDR", RSP_SOURCE, "Simulador", "rtl_tcp", "SoapySDR", "Arquivo IQ"]
+SOURCES = ["RTL-SDR", RSP_SOURCE, "Simulador", "rtl_tcp", "SoapySDR", "Arquivo IQ",
+           AUDIO_SOURCE, RADIO_SOURCE]
+AUDIO_SOURCES = (AUDIO_SOURCE, RADIO_SOURCE)
 
 
 def fmt_freq(hz: float) -> str:
@@ -113,6 +116,35 @@ class ReceiverPanel(QWidget):
         idx = self.rate.findData(cfg["sample_rate"])
         self.rate.setCurrentIndex(idx if idx >= 0 else 2)
         form.addRow("Amostragem:", self.rate)
+
+        # Entrada de áudio do computador / rádio físico
+        self.audio_kind = QComboBox()
+        self.audio_kind.addItem("Áudio já demodulado (alto-falante, USB do rádio, mixagem)", "af")
+        self.audio_kind.addItem("IQ estéreo (I = esquerdo, Q = direito)", "iq")
+        kidx = self.audio_kind.findData(cfg.get("audio_in_kind", "af"))
+        self.audio_kind.setCurrentIndex(max(kidx, 0))
+        self.audio_kind_label = QLabel("Sinal:")
+        form.addRow(self.audio_kind_label, self.audio_kind)
+        self.audio_rate = QComboBox()
+        for r in INPUT_RATES:
+            self.audio_rate.addItem(f"{r / 1000:g} kHz", r)
+        ridx = self.audio_rate.findData(int(cfg.get("audio_in_rate", 48_000)))
+        self.audio_rate.setCurrentIndex(max(ridx, 0))
+        self.audio_rate.setToolTip("Taxa da placa de som; convertida internamente para 240 kS/s.")
+        self.audio_rate_label = QLabel("Taxa do áudio:")
+        form.addRow(self.audio_rate_label, self.audio_rate)
+        self.audio_center = QDoubleSpinBox()
+        self.audio_center.setRange(0.0, 6000.0)
+        self.audio_center.setDecimals(6)
+        self.audio_center.setSuffix(" MHz")
+        self.audio_center.setValue(float(cfg.get("audio_in_center_mhz", 7.1)))
+        self.audio_center.setToolTip("Frequência do oscilador local do receptor IQ (centro do waterfall).")
+        self.audio_center_label = QLabel("Centro (LO):")
+        form.addRow(self.audio_center_label, self.audio_center)
+        self.audio_hint = QLabel()
+        self.audio_hint.setWordWrap(True)
+        self.audio_hint.setObjectName("hintLabel")
+        form.addRow(self.audio_hint)
         lay.addLayout(form)
 
         self.start_btn = QPushButton("▶  Ligar")
@@ -181,6 +213,7 @@ class ReceiverPanel(QWidget):
         lay.addStretch(1)
 
         self.source.currentTextChanged.connect(self._source_changed)
+        self.audio_kind.currentIndexChanged.connect(lambda *_: self._source_changed(self.source.currentText()))
         self.refresh.clicked.connect(self.refresh_devices)
         self.rsp_diag.clicked.connect(self.show_rsp_diagnostics)
         self.file_btn.clicked.connect(self._browse)
@@ -218,8 +251,25 @@ class ReceiverPanel(QWidget):
         self.file_edit.setVisible(fil)
         self.file_btn.setVisible(fil)
         self.file_label.setVisible(fil)
-        self.rate.setEnabled(not fil)
+        audio = name in AUDIO_SOURCES
+        self.rate.setEnabled(not fil and not audio)
         self.rsp_diag.setVisible(name == RSP_SOURCE)
+        iq_audio = name == AUDIO_SOURCE and self.audio_kind.currentData() == "iq"
+        for w in (self.audio_rate, self.audio_rate_label, self.audio_hint):
+            w.setVisible(audio)
+        for w in (self.audio_kind, self.audio_kind_label):
+            w.setVisible(name == AUDIO_SOURCE)
+        for w in (self.audio_center, self.audio_center_label):
+            w.setVisible(iq_audio)
+        if name == RADIO_SOURCE:
+            self.audio_hint.setText(
+                "Escolha a entrada de áudio que recebe o som do rádio (placa USB do rádio ou "
+                "entrada de linha). A frequência segue o rádio pelo CAT, nos dois sentidos; "
+                "configure a conexão na aba \"CAT · Rádio\". Nunca aciona PTT.")
+        elif name == AUDIO_SOURCE:
+            self.audio_hint.setText(
+                "Use \"Mixagem estéreo\"/cabo virtual para captar o som que toca no computador. "
+                "Áudio demodulado passa direto aos filtros, gravação e decodificadores (APRS/DTMF/CTCSS).")
         supported = name in ("RTL-SDR", "rtl_tcp", "SoapySDR", RSP_SOURCE)
         # Mirics / RSP drivers advertise differing rates. 2.4 MS/s is
         # a conservative default compatible with the app's 240 kHz IF DSP.
@@ -265,11 +315,20 @@ class ReceiverPanel(QWidget):
             devs = soapy_devices()
             self.device.setEditable(True)
             self.device.addItems(devs or [self.cfg.get("soapy_args", "")])
+        elif name in AUDIO_SOURCES:
+            self.device.setEditable(False)
+            devs = list_input_devices()
+            wanted = str(self.cfg.get("audio_in_device", ""))
+            self.device.addItem("Entrada padrão do sistema", "")
+            for _i, label in devs:
+                self.device.addItem(label, label)
+            idx = self.device.findData(wanted) if wanted else 0
+            self.device.setCurrentIndex(max(idx, 0))
         else:
             self.device.addItem({"Simulador": "Banda de 2 m sintética",
                                  "rtl_tcp": "Servidor remoto",
                                  "Arquivo IQ": "WAV estéreo I/Q"}[name])
-        self.device.setEnabled(name in ("RTL-SDR", "SoapySDR", RSP_SOURCE))
+        self.device.setEnabled(name in ("RTL-SDR", "SoapySDR", RSP_SOURCE) or name in AUDIO_SOURCES)
 
     def show_rsp_diagnostics(self):
         """Report the Soapy backends actually visible, without touching USB drivers."""
@@ -306,6 +365,10 @@ class ReceiverPanel(QWidget):
             "gain": self.current_gain(), "ppm": self.ppm.value(),
             "external_converter_enabled": self.external_converter.isChecked(),
             "external_converter_offset_mhz": self.converter_offset.value(),
+            "audio_device": str(self.device.currentData() or "") if selected_source in AUDIO_SOURCES else "",
+            "audio_kind": "af" if selected_source == RADIO_SOURCE else self.audio_kind.currentData(),
+            "audio_rate": int(self.audio_rate.currentData()),
+            "audio_center_mhz": float(self.audio_center.value()),
         }
 
     def _toggle(self, on):
@@ -329,7 +392,8 @@ class ReceiverPanel(QWidget):
         self.start_btn.setChecked(running)
         self.start_btn.setText("■  Desligar" if running else "▶  Ligar")
         self.start_btn.blockSignals(False)
-        for w in (self.source, self.device, self.rate, self.host, self.port, self.file_edit):
+        for w in (self.source, self.device, self.rate, self.host, self.port, self.file_edit,
+                  self.audio_kind, self.audio_rate, self.audio_center):
             w.setEnabled(not running)
         # Converter settings remain editable while receiving. MainWindow
         # stops/restarts the source synchronously on a change to avoid mixing

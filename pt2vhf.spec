@@ -6,7 +6,7 @@ import os
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
 binaries, datas = [], []
-hiddenimports = collect_submodules("pyqtgraph") + ["rtlsdr", "sounddevice"]
+hiddenimports = collect_submodules("pyqtgraph") + ["rtlsdr", "sounddevice", "serial", "serial.tools.list_ports"]
 for pkg in ("pyrtlsdrlib", "_sounddevice_data", "pyrnnoise", "faster_whisper",
             "ctranslate2", "tokenizers", "onnxruntime", "huggingface_hub", "av",
             "audiolab", "audiolab.av"):
