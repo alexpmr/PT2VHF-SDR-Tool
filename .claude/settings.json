@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "graphify hook-guard search",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/graphify/run.py\" hook-guard search",
             "timeout": 10
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "graphify hook-guard read",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/graphify/run.py\" hook-guard read",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "graphify hook-guard compact",
+            "command": "python \"$CLAUDE_PROJECT_DIR/tools/graphify/run.py\" hook-guard compact",
             "timeout": 10
           }
         ]
