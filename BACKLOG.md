@@ -1,5 +1,25 @@
 # Backlog — PT2VHF SDR Tool
 
+## Apoie o projeto (PT2VHF Support) — candidata à próxima versão após a v1.0.11 (pedido de 02/12/2026)
+
+**Origem:** pedido do mantenedor de 02/12/2026; issue #40. Branch `claude/project-thread-ui9sul`, a partir de `release/stable-v1.0.11-cat-audio-20261201` (código da v1.0.11). Porte do módulo do PT2VHF Mesh Analyzer v0.7.0, sem mudar contrato, chave, configuração ou endereços. Distribuição só pelo site (sem loja), então não há política de loja a considerar.
+
+**Critérios de aceite:**
+- [x] Nada é consultado antes de abrir a tela; consulta em segundo plano; falha nunca afeta o restante.
+- [x] HTTPS com cadeia/nome conferidos, TLS 1.2+, 8 s, 16 KiB/1 KiB, sem redirecionamento, cookies ou identificador; User-Agent `PT2VHF-SDR-Tool/<versão>`.
+- [x] Ed25519 sobre os bytes recebidos antes do JSON; `key_id` confiável e não revogado; algoritmo fixo.
+- [x] JSON estrito, esquema fechado, validade, anti-rollback/replay, cache de 24 h revalidado, bloqueio após falha de segurança, recuo 60 s → 1 h.
+- [x] Pix Copia e Cola e QR locais, idênticos à referência; valores sugeridos, R$ 1,00–10.000,00 e valor livre; aviso do beneficiário sempre visível; copiar usa o código em memória.
+- [x] Links por comparação exata, conferidos de novo ao abrir, no navegador padrão, com o servidor ao lado.
+- [x] Botão no cabeçalho, em Ajuda e em Sobre; 7 idiomas; dados recebidos só como texto puro.
+- [x] Painel web sem tela nem rota de apoio.
+- [x] Testes portados da referência + chave de produção exata e revogadas vazias.
+- [ ] CI aprovado (Linux offscreen e build Windows) na SHA do PR.
+- [ ] Executável montado mostrando os meios da configuração publicada no site.
+- [ ] Mantenedor: ler o QR no aplicativo do banco e conferir o beneficiário.
+
+**Estado:** código e testes na branch (PR rascunho). Não homologado, não publicado.
+
 ## v1.0.10 — Limpeza e controle da busca de atualizações (28/11/2026)
 
 **Origem:** branch `release/stable-v1.0.10-limpeza-20261128`, a partir da v1.0.9 publicada, com o PR #35 (decisões do mantenedor às perguntas 2, 3, 4 e 6 do Reversa). DCS (pergunta 5) fica para outra versão.

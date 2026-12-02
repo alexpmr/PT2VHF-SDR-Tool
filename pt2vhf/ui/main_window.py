@@ -44,6 +44,11 @@ from .waterfall import COLORMAPS, SpectrumWaterfall
 
 log = logging.getLogger(__name__)
 
+
+def support_directory() -> Path:
+    """Pasta do cache/estado do PT2VHF Support no perfil do usuário."""
+    return config_dir() / "support"
+
 LEVELS = ["Essencial", "Intermediário", "Avançado"]
 
 STYLE = """
@@ -350,6 +355,14 @@ class MainWindow(QMainWindow):
         self.version_btn.setObjectName("versionButton")
         self.updates = UpdateController(self, self.version_btn)
         h.addWidget(self.version_btn)
+        # PT2VHF Support: só consulta o site quando o usuário abre a tela (nada na inicialização).
+        self._support_service = None
+        self._support_dialog = None
+        self.support_btn = QPushButton("♥ Apoie o projeto")
+        self.support_btn.setObjectName("supportButton")
+        self.support_btn.setToolTip("Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.")
+        self.support_btn.clicked.connect(self.open_support)
+        h.addWidget(self.support_btn)
         self.hdr_summary = QLabel("Receptor parado")
         self.hdr_summary.setObjectName("headerSummary")
         h.addWidget(self.hdr_summary, 1)
@@ -551,13 +564,57 @@ class MainWindow(QMainWindow):
         a = QAction("Atalhos de teclado", self)
         a.triggered.connect(self._show_shortcuts)
         h.addAction(a)
-        a = QAction("Sobre", self)
-        a.triggered.connect(lambda: QMessageBox.about(
-            self, APP_NAME, f"<b>{APP_NAME}</b> {__version__}<br>Receptor SDR para radioamadores.<br>"
-                            "RTL-SDR, rtl_tcp, SDRplay/Mirics via SoapySDR, arquivos IQ.<br>Decodificação APRS, DTMF e CTCSS.<br><br>"
-                            "Downloads e atualizações oficiais somente em "
-                            "<a href='https://www.pt2vhf.com/sdr'>www.pt2vhf.com</a>."))
+        h.addSeparator()
+        a = QAction("♥ Apoie o projeto…", self)
+        a.triggered.connect(self.open_support)
         h.addAction(a)
+        a = QAction("Sobre", self)
+        a.triggered.connect(self._show_about)
+        h.addAction(a)
+
+    def _about_box(self) -> QMessageBox:
+        box = QMessageBox(self)
+        box.setWindowTitle(APP_NAME)
+        box.setIcon(QMessageBox.Information)
+        box.setText(f"<b>{APP_NAME}</b> {__version__}<br>Receptor SDR para radioamadores.<br>"
+                    "RTL-SDR, rtl_tcp, SDRplay/Mirics via SoapySDR, arquivos IQ.<br>Decodificação APRS, DTMF e CTCSS.<br><br>"
+                    "Downloads e atualizações oficiais somente em "
+                    "<a href='https://www.pt2vhf.com/sdr'>www.pt2vhf.com</a>.")
+        lang = self.cfg.get("language", "pt")
+        box._support_button = box.addButton(translate("♥ Apoie o projeto", lang), QMessageBox.ActionRole)
+        box.addButton(QMessageBox.Ok)
+        return box
+
+    def _show_about(self):
+        box = self._about_box()
+        box.exec()
+        if box.clickedButton() is box._support_button:
+            self.open_support()
+        box.deleteLater()
+
+    def _support_service_factory(self):
+        from ..support import SupportService
+        return SupportService(support_directory())
+
+    def open_support(self):
+        """Abre a tela Apoie o projeto. Qualquer falha aqui fica restrita a ela."""
+        try:
+            if self._support_service is None:
+                self._support_service = self._support_service_factory()
+            if self._support_dialog is None:
+                from .support_dialog import SupportDialog
+                self._support_dialog = SupportDialog(self._support_service, language=self.cfg.get("language", "pt"),
+                                                     parent=self)
+            else:
+                self._support_dialog.refresh()
+            self._support_dialog.show()
+            self._support_dialog.raise_()
+            self._support_dialog.activateWindow()
+        except Exception as exc:
+            log.warning("PT2VHF Support indisponível (%s)", type(exc).__name__)
+            self.statusBar().showMessage(translate(
+                "Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais.",
+                self.cfg.get("language", "pt")), 8000)
 
     def _sync_sidebar_button(self, visible: bool):
         """Keep the right-panel toggle and menu action in sync."""
@@ -575,6 +632,10 @@ class MainWindow(QMainWindow):
         self.cfg["language"] = code
         self.cfg.save()
         apply_language(self, code)
+        if getattr(self, "_support_dialog", None) is not None:   # refeita no idioma novo ao abrir de novo
+            self._support_dialog.close()
+            self._support_dialog.deleteLater()
+            self._support_dialog = None
         self.statusBar().showMessage(
             "Idioma alterado. Partes ainda não traduzidas mantêm o português.", 7000)
 

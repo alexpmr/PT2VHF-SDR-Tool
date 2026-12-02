@@ -1,5 +1,17 @@
 # Changelog
 
+## [Não publicado] — candidata à próxima versão após a v1.0.11 — Apoie o projeto
+### Apoie o projeto (PT2VHF Support)
+- Novo botão **♥ Apoie o projeto** no cabeçalho, em **Ajuda** e na janela **Sobre**. Abre a tela de contribuição voluntária por **Pix**, **Buy Me a Coffee** e **GitHub Sponsors**. O programa continua 100% gratuito, sem publicidade, sem assinatura obrigatória e sem diferença de funções entre quem contribui e quem não contribui.
+- Porte do módulo publicado no PT2VHF Mesh Analyzer v0.7.0, com o mesmo contrato: mesma configuração assinada (`www.pt2vhf.com/api/support.json` + `.sig`), mesma chave pública Ed25519 (`c166fd0e203c8a4c`) e mesmos endereços. Configuração sem assinatura válida, vencida, do futuro, com versão antiga ou com qualquer campo fora do esquema é recusada.
+- Nada é consultado até a tela ser aberta; a consulta roda em segundo plano (HTTPS, 8 s, sem redirecionamento, sem cookies, sem identificador do computador). Em qualquer falha: "Contribuições temporariamente indisponíveis", e o restante do programa segue normal.
+- Pix Copia e Cola e QR Code gerados localmente (valores sugeridos, valor de R$ 1,00 a R$ 10.000,00 ou valor livre). O programa nunca pede senha, token ou cartão, não acompanha nem confirma pagamentos e não registra a chave Pix nem o valor.
+- O painel web (acesso pela rede) não ganhou tela nem rota de apoio.
+- Textos nos 7 idiomas do programa. Novas dependências: `cryptography` (Ed25519) e `segno` (QR Code).
+- Autoteste (`--selftest`) confere Ed25519, a chave embutida, o BR Code e o QR Code, sem rede.
+### Pendências
+- Conferência no executável Windows montado e com a configuração publicada no site; leitura do QR no aplicativo do banco pelo mantenedor.
+
 ## [1.0.11] — 2026-12-01 — rádio físico por CAT e áudio do computador
 ### CAT bidirecional
 - Nova aba **CAT · Rádio** (antiga "CAT · Hamlib"): sincronização contínua de frequência e, opcionalmente, modo com um rádio físico. Mexeu no dial do rádio, o SDR acompanha; sintonizou no SDR, o rádio acompanha. Direções: bidirecional, só rádio → SDR ou só SDR → rádio. Leitura a cada 0,5 s; se o rádio e o SDR mudarem juntos, vale o rádio.

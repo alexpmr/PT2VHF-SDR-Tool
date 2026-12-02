@@ -48,6 +48,11 @@ Plataforma inicial: **Windows** (também roda em Linux/macOS).
 - **Testes**: regressões dos módulos de tela, relatórios de diagnóstico e de formato GPX/KML.
 
 
+### Em desenvolvimento (após a v1.0.11) — Apoie o projeto
+- **♥ Apoie o projeto** (cabeçalho, Ajuda e Sobre): contribuição voluntária por Pix, Buy Me a Coffee ou GitHub Sponsors. O programa continua **100% gratuito**, sem publicidade, sem assinatura e sem nenhuma função diferente para quem contribui.
+- Os meios só aparecem se vierem da configuração **assinada (Ed25519)** publicada em www.pt2vhf.com, a mesma do Mesh Analyzer. O site só é consultado quando você abre a tela; em qualquer falha a tela mostra "Contribuições temporariamente indisponíveis" e o resto segue normal.
+- O Pix Copia e Cola e o QR Code são gerados no próprio computador. O programa nunca pede senha, token ou cartão e não acompanha pagamentos. Confira o beneficiário no aplicativo do banco antes de confirmar. Detalhes em `docs/support/README.md`.
+
 ### Novo na v1.0.11 — rádio físico por CAT e áudio do computador
 - **CAT bidirecional** (aba *CAT · Rádio*): frequência e modo sincronizados entre um rádio físico e o SDR, nos dois sentidos ou em um só. Conexão direta USB/serial para Kenwood/Elecraft, Yaesu (FT-991, FT-710, FTDX10, FT-891) e Icom CI-V, ou Hamlib `rigctld` para os demais. **Sem PTT**: só comandos de frequência/modo e porta serial com RTS/DTR desligados.
 - **Fonte "Áudio do computador"**: entrada de som (linha, USB do rádio, mixagem estéreo) como áudio já demodulado, que vai direto para filtros, gravação e decodificadores APRS/DTMF/CTCSS; ou IQ estéreo de 48/96/192 kHz.
@@ -235,6 +240,7 @@ pt2vhf/
   presets.py    pacotes de memórias prontas
   scanner.py    scanner por espectro (detecção, segmentos, prioridade, bloqueios)
   ui/           display LCD, espectro/waterfall (pyqtgraph), painéis (docks), janela principal
+  support/      PT2VHF Support (Apoie o projeto): configuração assinada, Pix e links, porte do Mesh Analyzer v0.7.0
 ```
 
 Configurações e memórias ficam em `%APPDATA%\PT2VHF-SDR-Tool\` (Linux: `~/.config/PT2VHF-SDR-Tool/`).
