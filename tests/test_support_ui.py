@@ -1,6 +1,7 @@
 """PT2VHF Support no SDR Tool: tela Qt, ligações na janela, traduções e isolamento do painel web.
 
-Equivale ao tests/test_support_app.py do Mesh Analyzer v0.7.0, adaptado para PySide6. As chaves
+Equivale ao tests/test_support_app.py do Mesh Analyzer v0.7.1 (tela só com a chave Pix), adaptado
+para PySide6. As chaves
 são DESCARTÁVEIS (geradas em memória, nunca gravadas), a "rede" é simulada e o navegador nunca
 é aberto de verdade. Nenhum pagamento é feito.
 """
@@ -10,16 +11,15 @@ import json
 import re
 import urllib.error
 import urllib.request
-from decimal import Decimal
 from pathlib import Path
 
 import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
 
-from pt2vhf.support import SupportService, TransportError, crypto, pix, schema, trust
+from pt2vhf.support import SupportService, TransportError, crypto, schema, trust
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORT_SOURCES = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / "pt2vhf" / "support").glob("*.py")}
@@ -29,6 +29,8 @@ UNAVAILABLE = "Contribuições temporariamente indisponíveis. As demais funcion
 NOW = 1_800_000_000          # 2027-01-15T08:00:00Z
 PRODUCTION_KEY_ID = "c166fd0e203c8a4c"
 PRODUCTION_KEY = "wq5Jb4iLSJ4G1O1eb8aH+rUFa2HTVQFMLYbb8PUE9GQ="
+TEST_KEY = "teste-nao-usar@example.invalid"     # chave Pix fictícia (domínio reservado .invalid)
+COPIED = "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix."
 
 
 def _document(**pix_fields):
@@ -62,7 +64,7 @@ def dialog_factory(tmp_path):
     from pt2vhf.ui.support_dialog import SupportDialog
     made = []
 
-    def make(service=None, language="pt", opened=None):
+    def make(service=None, language="pt", opened=None):  # noqa: D401
         service = service or signed_service(tmp_path / "support")
         dlg = SupportDialog(service, language=language,
                             open_url=(opened.append if opened is not None else lambda url: None))
@@ -131,98 +133,137 @@ def test_no_verification_bypass_exists():
 
 # --- tela --------------------------------------------------------------------------------------
 
-def test_dialog_shows_signed_methods_and_fixed_texts(dialog_factory):
+def test_dialog_layout_matches_reference_v071(dialog_factory):
     dlg = dialog_factory()
     assert dlg.windowTitle() == "Apoie o projeto"
-    text = "\n".join(lbl.text() for lbl in dlg.findChildren(QLabel))
-    assert ("Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, assinaturas obrigatórias ou "
-            "limitações de funcionalidades. Sua contribuição voluntária ajuda a manter a infraestrutura, os "
-            "equipamentos de teste e o desenvolvimento de novas funcionalidades.") in text
-    assert WARNING in text and "Obrigado pelo apoio! 73 de PT2VHF" in text
+    assert dlg.intro_strong.text() == ("Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, "
+                                       "assinaturas obrigatórias ou limitações de funcionalidades.")
+    assert dlg.intro_strong.font().bold()
+    assert dlg.intro_detail.text() == ("Sua contribuição voluntária ajuda a manter a infraestrutura, os "
+                                       "equipamentos de teste e o desenvolvimento de novas funcionalidades.")
+    assert not dlg.intro_detail.font().bold()
+    # Bloco do Pix: marca, título, chave + botão, beneficiário, aviso (nesta ordem); um botão só.
     assert not dlg.pix_box.isHidden()
-    assert [b.text() for b in dlg.amount_buttons] == ["R$ 10,00", "R$ 25,00", "R$ 50,00", "R$ 100,00"]
-    assert "TESTE NAO USAR" in dlg.beneficiary_label.text()
-    for method, host in (("github_sponsors", "github.com"), ("buy_me_a_coffee", "buymeacoffee.com")):
-        button, host_label = dlg.links[method]
-        assert not button.isHidden() and host_label.text() == host
-    assert dlg.site_host.text() == "www.pt2vhf.com"
+    order = [dlg.pix_mark, dlg.pix_title, dlg.key_view, dlg.beneficiary_label, dlg.warning_label]
+    tops = [w.mapTo(dlg.pix_box, w.rect().topLeft()).y() for w in order]
+    dlg.adjustSize()
+    QApplication.processEvents()
+    tops = [w.mapTo(dlg.pix_box, w.rect().topLeft()).y() for w in order]
+    assert tops == sorted(tops) and len(set(tops)) == len(tops)
+    assert dlg.pix_title.text() == "Chave Pix"
+    assert dlg.key_view.text() == TEST_KEY and dlg.key_view.isReadOnly()
+    from PySide6.QtGui import QFontInfo
+    assert QFontInfo(dlg.key_view.font()).fixedPitch()                    # letra monoespaçada
+    assert dlg.copy_btn.text() == "Copiar chave Pix"
+    assert [b.text() for b in dlg.pix_box.findChildren(type(dlg.copy_btn))] == ["Copiar chave Pix"]
+    assert dlg.beneficiary_label.text() == "Beneficiário esperado: TESTE NAO USAR — BRASILIA"
+    assert dlg.warning_label.text() == WARNING and dlg.warning_label.font().bold()
+    assert "border-left: 4px solid #77B6A8" in dlg.styleSheet()            # faixa Verde Pix
+    # Outras formas de contribuir: BMC e Sponsors lado a lado, com ícone, nome, descrição e servidor.
+    assert dlg.links_title.text() == "Outras formas de contribuir"
+    bmc, sponsors = dlg.links["buy_me_a_coffee"][0], dlg.links["github_sponsors"][0]
+    assert bmc.y() == sponsors.y() and bmc.x() < sponsors.x()
+    assert (dlg.links["buy_me_a_coffee"][1].text(), dlg.links["github_sponsors"][1].text()) == (
+        "buymeacoffee.com", "github.com")
+    assert [l.text() for l in bmc.findChildren(QLabel)][:3] == ["☕", "Buy Me a Coffee", "contribuição internacional"]
+    assert [l.text() for l in sponsors.findChildren(QLabel)][:3] == [
+        "♥", "GitHub Sponsors", "contribuição avulsa ou recorrente"]
+    assert dlg.site_btn.text() == "www.pt2vhf.com"
+    text = "\n".join(lbl.text() for lbl in dlg.findChildren(QLabel))
+    assert "Obrigado pelo apoio! 73 de PT2VHF" in text
+    for removed in ("R$", "Gerar Pix", "Copia e Cola", "QR", "Valor livre", "Outro valor"):
+        assert removed not in text, removed
+
+
+def test_pix_mark_is_the_reference_image_unchanged(dialog_factory):
+    from pt2vhf.ui import support_dialog
+    raw = support_dialog.PIX_MARK.read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == support_dialog.PIX_MARK_SHA256     # mesma imagem do v0.7.1
+    dlg = dialog_factory()
+    mark = dlg.pix_mark.pixmap()
+    assert not mark.isNull()
+    assert round(mark.width() / mark.devicePixelRatio()) == 180            # 180 px (mínimo do manual: 145)
+    assert round(mark.height() / mark.devicePixelRatio()) == 80             # só redução proporcional
+    assert "QLabel#supportPixMark { background: #ffffff;" in dlg.styleSheet()   # fundo branco nos dois temas
 
 
 def test_every_label_is_plain_text(dialog_factory, tmp_path):
     dlg = dialog_factory(service=signed_service(tmp_path / "s", fail=True))
-    dlg2 = dialog_factory()
-    for d in (dlg, dlg2):
+    dlg2 = dialog_factory(service=signed_service(tmp_path / "t", _document(merchant_name="Nome com <b>tag</b>")))
+    dlg3 = dialog_factory()
+    for d in (dlg, dlg2, dlg3):
         for label in d.findChildren(QLabel):
             assert label.textFormat() == Qt.PlainText, label.objectName() or label.text()[:40]
             assert not label.openExternalLinks()
-    assert dlg2.payload_view.isReadOnly()
+    assert dlg2.pix_box.isHidden()            # "<" não passa no esquema: nada é mostrado
 
 
-def test_warning_is_always_visible_even_when_unavailable(dialog_factory, tmp_path):
+def test_unavailable_hides_methods_and_shows_message(dialog_factory, tmp_path):
     dlg = dialog_factory(service=signed_service(tmp_path / "s", fail=True))
-    assert dlg.status_label.text() == UNAVAILABLE
-    assert dlg.pix_box.isHidden()
-    assert all(button.isHidden() for button, _ in dlg.links.values())
-    assert not dlg.warning_label.isHidden() and dlg.warning_label.text() == WARNING
+    assert dlg.status_label.text() == UNAVAILABLE and not dlg.status_label.isHidden()
+    assert dlg.pix_box.isHidden() and dlg.key_view.text() == "" and dlg.key == ""
+    assert dlg.links_box.isHidden()
     good = dialog_factory()
-    assert not good.warning_label.isHidden()
+    assert good.status_label.isHidden()
+    assert not good.warning_label.isHidden()          # o aviso acompanha a chave sempre que ela aparece
 
 
-def test_pix_from_suggested_custom_and_open_amounts(dialog_factory):
+def test_copy_uses_the_key_in_memory_not_the_field(dialog_factory):
     dlg = dialog_factory()
-    expected = pix.build_payload("teste-nao-usar@example.invalid", "TESTE NAO USAR", "BRASILIA", Decimal("25.00"))
-    dlg.amount_buttons[1].click()
-    assert dlg.payload == expected and dlg.payload_view.toPlainText() == expected
-    assert not dlg.qr_view.pixmap().isNull()
-    assert dlg.amount_label.text().endswith("R$ 25,00")
-    dlg.custom_amount.setText("12,34")
-    dlg.generate_btn.click()
-    assert dlg.payload == pix.build_payload("teste-nao-usar@example.invalid", "TESTE NAO USAR", "BRASILIA",
-                                            Decimal("12.34"))
-    dlg.free_btn.click()
-    assert dlg.payload == pix.build_payload("teste-nao-usar@example.invalid", "TESTE NAO USAR", "BRASILIA")
-    assert dlg.amount_label.text() == "Valor: Valor livre (informado por você no aplicativo do banco)"
-
-
-@pytest.mark.parametrize("typed, message", [("", "Informe um valor."), ("0,99", "Valor fora da faixa permitida."),
-                                            ("10000,01", "Valor fora da faixa permitida."),
-                                            ("1e3", "Valor inválido."), ("abc", "Valor inválido.")])
-def test_custom_amount_errors_clear_the_code(dialog_factory, typed, message):
-    dlg = dialog_factory()
-    dlg.amount_buttons[0].click()
-    assert dlg.payload
-    dlg.custom_amount.setText(typed)
-    dlg.generate_btn.click()
-    assert dlg.payload == "" and dlg.payload_view.toPlainText() == ""
-    assert dlg.qr_view.pixmap().isNull()
-    assert dlg.pix_error.text() == message
-
-
-def test_copy_uses_the_code_in_memory_not_the_field(dialog_factory):
-    dlg = dialog_factory()
-    dlg.amount_buttons[0].click()
-    genuine = dlg.payload
-    dlg.payload_view.setPlainText("00020126 ADULTERADO")      # mesmo se alguém mexer no campo
+    QApplication.clipboard().setText("")
+    dlg.key_view.setText("golpe@example.invalid")      # mesmo se alguém mexer no campo
     dlg.copy_btn.click()
-    assert QApplication.clipboard().text() == genuine
-    assert dlg.copy_feedback.text() == ("Código Pix copiado. Copiar não confirma o pagamento: "
-                                        "conclua no aplicativo do seu banco.")
+    assert QApplication.clipboard().text() == TEST_KEY
+    assert dlg.key_view.text() == TEST_KEY             # a tela volta a mostrar a chave recebida
+    assert dlg.copy_feedback.text() == COPIED
+
+
+def test_key_is_never_hardcoded_and_never_logged(dialog_factory, caplog):
+    import logging
+    with caplog.at_level(logging.DEBUG):
+        dlg = dialog_factory()
+        dlg.copy_btn.click()
+        dlg.refresh()
+    assert TEST_KEY not in caplog.text and "TESTE NAO USAR" not in caplog.text
+    for source in [DIALOG_SOURCE] + list(SUPPORT_SOURCES.values()):
+        assert not re.search(r"[a-z0-9._+-]+@[a-z0-9-]+\.[a-z.]+", source.replace("noreply@", "")), "e-mail no código"
 
 
 def test_links_are_revalidated_and_opened_outside(dialog_factory, tmp_path, monkeypatch):
     opened = []
     service = signed_service(tmp_path / "s")
     dlg = dialog_factory(service=service, opened=opened)
-    dlg.links["github_sponsors"][0].click()
     dlg.links["buy_me_a_coffee"][0].click()
+    dlg.links["github_sponsors"][0].click()
     dlg.site_btn.click()
-    assert opened == ["https://github.com/sponsors/alexpmr", "https://buymeacoffee.com/pt2vhf",
+    assert opened == ["https://buymeacoffee.com/pt2vhf", "https://github.com/sponsors/alexpmr",
                       "https://www.pt2vhf.com"]
     # Na hora de abrir o endereço é conferido de novo: se o serviço deixar de validar, nada abre.
     monkeypatch.setattr(service, "url", lambda method: (_ for _ in ()).throw(ValueError(UNAVAILABLE)))
     dlg.links["github_sponsors"][0].click()
     assert len(opened) == 3
     assert dlg.status_label.text() == UNAVAILABLE
+
+
+def test_narrow_window_has_no_horizontal_scroll(dialog_factory):
+    dlg = dialog_factory(service=None)
+    scroll = dlg.findChild(QScrollArea)
+    assert scroll.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
+    dlg.resize(340, 700)                       # largura de celular
+    dlg.show()
+    QApplication.processEvents()
+    body = scroll.widget()
+    assert body.width() <= scroll.viewport().width()
+    bmc, sponsors = dlg.links["buy_me_a_coffee"][0], dlg.links["github_sponsors"][0]
+    assert sponsors.y() > bmc.y()             # estreita: um bloco abaixo do outro
+    assert dlg.copy_btn.y() > dlg.key_view.y()   # e o botão de copiar desce para baixo da chave
+    assert dlg.key_view.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff   # a chave quebra, não rola
+    assert dlg.key_view.text() == TEST_KEY
+    dlg.resize(720, 700)
+    QApplication.processEvents()
+    assert sponsors.y() == bmc.y()
+    middle = dlg.copy_btn.geometry().center().y()
+    assert dlg.key_view.y() <= middle <= dlg.key_view.geometry().bottom()          # ao lado da chave
 
 
 def test_loading_state_then_result_without_blocking(dialog_factory, tmp_path):
@@ -251,13 +292,14 @@ def test_translations_cover_every_language(dialog_factory):
     for text in TEXTS:
         assert text in WORDS, text
         assert len(WORDS[text]) == len(LANGUAGES) - 1 and all(v.strip() for v in WORDS[text]), text
-    assert WARNING in TEXTS and UNAVAILABLE in TEXTS
+    assert WARNING in TEXTS and UNAVAILABLE in TEXTS and COPIED in TEXTS
     dlg = dialog_factory(language="en")
     assert dlg.windowTitle() == "Support the project"
+    assert dlg.pix_title.text() == "Pix key" and dlg.copy_btn.text() == "Copy Pix key"
     assert dlg.warning_label.text() == ("Before confirming the Pix, check the recipient's name and details "
                                         "shown by your bank.")
-    assert dlg.amount_buttons[0].text() == "R$ 10,00"          # valores não são traduzidos
-    assert "TESTE NAO USAR" in dlg.beneficiary_label.text()    # dado recebido não passa pelo catálogo
+    assert dlg.key_view.text() == TEST_KEY                     # dado recebido não passa pelo catálogo
+    assert dlg.beneficiary_label.text() == "Expected recipient: TESTE NAO USAR — BRASILIA"
 
 
 # --- janela principal ---------------------------------------------------------------------------
@@ -341,9 +383,9 @@ def test_dependencies_are_declared():
     for name in ("requirements.txt", "pyproject.toml"):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert re.search(r"cryptography>=42", text), name
-        assert re.search(r"segno>=1\.6", text), name
     spec = (ROOT / "pt2vhf.spec").read_text(encoding="utf-8")
-    assert '"segno"' in spec and "pt2vhf.support" in spec
+    assert "pt2vhf.support" in spec and "pix-mark.png" in spec
+    assert "assets/support/pix-mark.png" in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 
 def test_published_example_and_schema_match_the_application():

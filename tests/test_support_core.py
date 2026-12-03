@@ -1,4 +1,4 @@
-"""Portado do PT2VHF Mesh Analyzer v0.7.0 (tests/test_support_core.py). PT2VHF Support: assinatura Ed25519, JSON estrito, URLs, rollback, cache e falha segura.
+"""Portado do PT2VHF Mesh Analyzer v0.7.1 (tests/test_support_core.py); sem gerador de Pix/QR, que a v0.7.1 tirou da tela. PT2VHF Support: assinatura Ed25519, JSON estrito, URLs, rollback, cache e falha segura.
 
 Todas as chaves usadas aqui são DESCARTÁVEIS, geradas em memória a cada execução e nunca
 gravadas: não são chaves de produção. Nenhum teste acessa a rede nem realiza pagamento.
@@ -387,7 +387,7 @@ class Service(unittest.TestCase):
         self.assertEqual(status["state"], "ok")
         self.assertTrue(status["methods"]["pix"]["enabled"])
         self.assertEqual(status["methods"]["pix"], {
-            "enabled": True, "merchant_name": "TESTE NAO USAR", "merchant_city": "BRASILIA", "currency": "BRL",
+            "enabled": True, "key": TEST_PIX_KEY, "merchant_name": "TESTE NAO USAR", "merchant_city": "BRASILIA", "currency": "BRL",
             "amounts": ["10.00", "25.00", "50.00", "100.00"], "min_amount": "1.00", "max_amount": "10000.00"})
         self.assertEqual(status["methods"]["github_sponsors"], {"enabled": True, "url": "https://github.com/sponsors/alexpmr"})
         self.assertEqual(status["methods"]["buy_me_a_coffee"], {"enabled": False})
@@ -439,8 +439,7 @@ class Service(unittest.TestCase):
         status = service.status()
         self.assertFalse(status["available"])
         self.assertEqual(status["reason"], "blocked")
-        with self.assertRaises(ValueError):
-            service.pix("10.00")
+        self.assertEqual(status["methods"]["pix"], {"enabled": False})       # a chave adulterada não aparece
         # Nova instância (app reiniciado): o cache antigo não volta a valer.
         self.clock[0] += 10
         restarted = self.service(fetch=FakeServer().fetch)
@@ -595,29 +594,14 @@ class Service(unittest.TestCase):
         pending[0]()
         self.assertEqual(service.status()["state"], "ok")
 
-    def test_pix_payload_from_validated_configuration(self):
+    def test_pix_key_only_from_validated_configuration(self):
+        # v0.7.1: a tela mostra só a chave Pix e o beneficiário; não há gerador de código nem QR.
         self.server.publish(self.key, document())
         service = self.service()
-        service.status()
-        out = service.pix("25,00")
-        self.assertEqual(out["amount"], "25.00")
-        self.assertIn("540525.00", out["payload"])
-        self.assertIn(TEST_PIX_KEY, out["payload"])
-        self.assertEqual(out["merchant_name"], "TESTE NAO USAR")
-        self.assertTrue(out["qr"] and all(len(row) == len(out["qr"]) for row in out["qr"]))
-        self.assertEqual(service.pix("33,33")["amount"], "33.33")          # outro valor
-        for bad in ("0", "0.99", "10000.01", "abc", "1e3", "-5", "10.001", "", 10.0, 10, "  ", ["10"]):
-            with self.assertRaises(ValueError, msg=repr(bad)):
-                service.pix(bad)
-
-    def test_pix_with_open_amount(self):
-        self.server.publish(self.key, document())
-        service = self.service()
-        service.status()
-        out = service.pix(None)
-        self.assertIsNone(out["amount"])
-        self.assertIn("53039865802BR", out["payload"])                      # sem o campo 54 (valor)
-        self.assertTrue(out["qr"])
+        pix_status = service.status()["methods"]["pix"]
+        self.assertEqual((pix_status["key"], pix_status["merchant_name"], pix_status["merchant_city"]),
+                         (TEST_PIX_KEY, "TESTE NAO USAR", "BRASILIA"))
+        self.assertFalse(hasattr(service, "pix"))
 
     def test_link_addresses_are_revalidated_when_opened(self):
         self.server.publish(self.key, document())
@@ -652,8 +636,7 @@ class Service(unittest.TestCase):
         self.assertFalse(status["available"])
         self.assertEqual((status["state"], status["reason"]), ("unavailable", "disabled"))
         self.assertFalse(any(m["enabled"] for m in status["methods"].values()))
-        with self.assertRaises(ValueError):
-            service.pix("10.00")
+        self.assertNotIn("key", status["methods"]["pix"])
         with self.assertRaises(ValueError):
             service.url("github_sponsors")
 
@@ -662,21 +645,18 @@ class Service(unittest.TestCase):
         doc["pix"]["enabled"] = False
         self.server.publish(self.key, doc)
         service = self.service()
-        self.assertFalse(service.status()["methods"]["pix"]["enabled"])
-        with self.assertRaises(ValueError):
-            service.pix("10.00")
+        self.assertEqual(service.status()["methods"]["pix"], {"enabled": False})
 
     def test_logs_carry_no_sensitive_data(self):
         self.server.publish(self.key, document())
         service = self.service()
         with self.assertLogs("pt2vhf.support", level="DEBUG") as logs:
             service.status()
-            service.pix("77.31")
             self.server.files[trust.CONFIG_URL] += b" "
             self.clock[0] += trust.REFRESH_AFTER_SECONDS + 1
             service.status()
         text = "\n".join(logs.output)
-        for secret in (TEST_PIX_KEY, "77.31", "br.gov.bcb.pix", "TESTE NAO USAR"):
+        for secret in (TEST_PIX_KEY, "TESTE NAO USAR"):
             self.assertNotIn(secret, text)
 
     def test_files_on_disk(self):
