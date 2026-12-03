@@ -265,6 +265,9 @@ def test_narrow_window_has_no_horizontal_scroll(dialog_factory):
     bmc, sponsors = dlg.links["buy_me_a_coffee"][0], dlg.links["github_sponsors"][0]
     assert sponsors.y() > bmc.y()             # estreita: um bloco abaixo do outro
     assert dlg.copy_btn.y() > dlg.key_view.y()   # e o botão de copiar desce para baixo da chave
+    assert dlg.site_btn.y() > dlg.findChild(QLabel, "supportThanks").y()   # e o site, abaixo do agradecimento
+    # Largura mínima do conteúdo cabe num celular de 320 px mesmo com fontes maiores (Windows).
+    assert scroll.widget().minimumSizeHint().width() <= 260, scroll.widget().minimumSizeHint()
     assert dlg.key_view.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff   # a chave quebra, não rola
     assert dlg.key_view.text() == TEST_KEY
     dlg.resize(720, 700)

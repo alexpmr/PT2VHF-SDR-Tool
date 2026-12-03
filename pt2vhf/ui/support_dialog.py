@@ -311,16 +311,19 @@ class SupportDialog(QDialog):
         links.addWidget(note)
         lay.addWidget(self.links_box)
 
-        footer = QHBoxLayout()
-        footer.addWidget(_plain(self.tr_(THANKS), "supportThanks", bold=True), 1)
+        footer = self._footer = QGridLayout()
+        footer.setHorizontalSpacing(10)
+        footer.addWidget(_plain(self.tr_(THANKS), "supportThanks", bold=True), 0, 0)
+        footer.setColumnStretch(0, 1)
         self.site_btn = QPushButton(_host(trust.SITE_URL))
         self.site_btn.setObjectName("supportSite")
         self.site_btn.setFlat(True)
         self.site_btn.setCursor(Qt.PointingHandCursor)
         self.site_btn.clicked.connect(lambda: self.open_link("site"))
-        footer.addWidget(self.site_btn)
         lay.addLayout(footer)
         lay.addStretch(1)
+        self._narrow = None
+        self._place_cards(False)
         scroll.setWidget(body)
         outer.addWidget(scroll)
         close = QPushButton(self.tr_(CLOSE))
@@ -352,6 +355,12 @@ class SupportDialog(QDialog):
         self._key_row.addWidget(self.copy_btn, 1 if narrow else 0, 0 if narrow else 1,
                                 Qt.AlignLeft if narrow else Qt.Alignment())
         self._key_row.setColumnStretch(1, 0)
+        # O endereço do site também desce para baixo do agradecimento.
+        footer = getattr(self, "_footer", None)
+        if footer is not None:
+            footer.removeWidget(self.site_btn)
+            footer.addWidget(self.site_btn, 1 if narrow else 0, 0 if narrow else 1,
+                             Qt.AlignLeft if narrow else Qt.Alignment())
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
