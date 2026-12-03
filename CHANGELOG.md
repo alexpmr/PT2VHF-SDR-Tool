@@ -1,6 +1,6 @@
 # Changelog
 
-## [Não publicado] — candidata à próxima versão após a v1.0.11 — Apoie o projeto
+## [1.0.12] — 2026-12-03 — Apoie o projeto
 ### Apoie o projeto (PT2VHF Support)
 - Novo botão **♥ Apoie o projeto** no cabeçalho, em **Ajuda** e na janela **Sobre**. Abre a tela de contribuição voluntária por **Pix**, **Buy Me a Coffee** e **GitHub Sponsors**. O programa continua 100% gratuito, sem publicidade, sem assinatura obrigatória e sem diferença de funções entre quem contribui e quem não contribui.
 - Porte do módulo do PT2VHF Mesh Analyzer v0.7.1, com o mesmo contrato e o mesmo desenho de tela: mesma configuração assinada (`www.pt2vhf.com/api/support.json` + `.sig`), mesma chave pública Ed25519 (`c166fd0e203c8a4c`) e mesmos endereços. Configuração sem assinatura válida, vencida, do futuro, com versão antiga ou com qualquer campo fora do esquema é recusada.

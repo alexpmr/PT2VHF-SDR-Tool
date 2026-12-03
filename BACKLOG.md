@@ -1,6 +1,6 @@
 # Backlog — PT2VHF SDR Tool
 
-## Apoie o projeto (PT2VHF Support) — candidata à próxima versão após a v1.0.11 (pedidos de 02 e 03/12/2026)
+## Apoie o projeto (PT2VHF Support) — publicado na v1.0.12 (pedidos de 02 e 03/12/2026)
 
 **Origem:** pedido do mantenedor de 02/12/2026 (referência Mesh Analyzer v0.7.0), revisto em 03/12/2026 para a referência **v0.7.1** (tela só com a chave Pix, sem valores, QR Code ou Pix Copia e Cola, com a marca Pix). Issue #40, PR rascunho #41. Branch `claude/project-thread-ui9sul`, a partir de `release/stable-v1.0.11-cat-audio-20261201` (código da v1.0.11). Mesmo contrato, chave, configuração e endereços. Distribuição só pelo site (sem loja), então não há política de loja a considerar.
 

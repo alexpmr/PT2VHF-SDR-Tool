@@ -48,7 +48,7 @@ Plataforma inicial: **Windows** (também roda em Linux/macOS).
 - **Testes**: regressões dos módulos de tela, relatórios de diagnóstico e de formato GPX/KML.
 
 
-### Em desenvolvimento (após a v1.0.11) — Apoie o projeto
+### Novo na v1.0.12 — Apoie o projeto
 - **♥ Apoie o projeto** (cabeçalho, Ajuda e Sobre): contribuição voluntária por Pix, Buy Me a Coffee ou GitHub Sponsors. O programa continua **100% gratuito**, sem publicidade, sem assinatura e sem nenhuma função diferente para quem contribui.
 - Os meios só aparecem se vierem da configuração **assinada (Ed25519)** publicada em www.pt2vhf.com, a mesma do Mesh Analyzer. O site só é consultado quando você abre a tela; em qualquer falha a tela mostra "Contribuições temporariamente indisponíveis" e o resto segue normal.
 - Pix pela **chave Pix** (botão "Copiar chave Pix"), com o beneficiário esperado. O programa nunca pede senha, token ou cartão e não acompanha pagamentos. Confira o beneficiário no aplicativo do banco antes de confirmar. Detalhes em `docs/support/README.md`.
