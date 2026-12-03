@@ -71,7 +71,7 @@ python run_pt2vhf.py --selftest
 - Sempre mencionar pendências e evidências faltantes; evitar afirmações como “100% do backlog” sem testes e aceites item a item.
 
 ## Skills do Claude Code (uso condicional)
-- **Neste repositório, nenhuma skill está versionada** em `.claude/skills/`, `.agents/skills/` ou arquivo de índice de skills. Há skills conhecidas no ambiente **local** do mantenedor, mas isso **não comprova** disponibilidade no Claude Code web/nuvem. Verifique as skills efetivamente acessíveis no início da sessão; não invente invocações.
+- **Skill versionada neste repositório:** apenas `graphify` (`.claude/skills/graphify/`). A própria ferramenta Graphify 0.9.125 está vendorizada em `tools/graphify/` (ver `tools/graphify/README.md`): não é preciso `pip install graphifyy`, só as dependências de `tools/graphify/requirements.txt`. O grafo fica em `graphify-out/graph.json` e é atualizado com `python tools/graphify/run.py update .` (somente AST, sem LLM). Os hooks em `.claude/settings.json` chamam essa cópia; sem as dependências instaladas eles apenas falham sem bloquear. Há skills conhecidas no ambiente **local** do mantenedor, mas isso **não comprova** disponibilidade no Claude Code web/nuvem. Verifique as skills efetivamente acessíveis no início da sessão; não invente invocações.
 - Conjunto local informado: `android`, `frontend-design`, `skill-creator`, `webapp-testing`, `cicd-expert`, `find-skills`, `ponytail`, `ponytail-audit`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-review`, `release-manager`, `secure-code-review`, `systematic-debugging`, `test-driven-development`, `verification-before-completion`, `web-design-guidelines`.
 - Se acessíveis, usar `systematic-debugging` em bugs difíceis, `test-driven-development` para regressões/novidades, `verification-before-completion` antes de dizer “concluído”, `secure-code-review` para OTA/web/driver/dependências, `cicd-expert` para workflows e `release-manager` **apenas** em lançamento autorizado.
 - `webapp-testing`/`web-design-guidelines`: somente para interface web/HTTP; `frontend-design` apenas se aplicável ao fluxo de UI solicitado. `android` pertence a outros projetos, não a este desktop Python. Use `find-skills` se faltar competência e `skill-creator` somente quando for solicitado criar uma skill.
@@ -79,3 +79,16 @@ python run_pt2vhf.py --selftest
 
 ## Fechamento de cada tarefa
 Informar: arquivos/branch/commit, diff relevante, comandos e resultado dos testes, verificações manuais pendentes e estado exato (**código**, **teste**, **homologação**, **release**, **site**). Não disparar publicação, alteração de driver ou acesso a RF real sem solicitação explícita.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+**Neste repositório o Graphify é a cópia vendorizada em `tools/graphify/`:** onde as regras abaixo, a skill ou os hooks disserem `graphify <comando>`, execute `python tools/graphify/run.py <comando>` na raiz do repositório (dependências: `python -m pip install -r tools/graphify/requirements.txt`).
+
+Rules:
+- When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
