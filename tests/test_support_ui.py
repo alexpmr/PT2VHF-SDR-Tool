@@ -17,7 +17,7 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QLabel, QScrollArea
+from PySide6.QtWidgets import QApplication, QLabel, QScrollArea, QWidget
 
 from pt2vhf.support import SupportService, TransportError, crypto, schema, trust
 
@@ -154,10 +154,10 @@ def test_dialog_layout_matches_reference_v071(dialog_factory):
     assert dlg.key_view.text() == TEST_KEY and dlg.key_view.isReadOnly()
     from PySide6.QtGui import QFont, QFontDatabase, QFontInfo
     # letra monoespaçada: pede a fonte fixa do sistema (o runner de CI pode não ter nenhuma instalada)
-    fixed = QFontDatabase.systemFont(QFontDatabase.FixedFont)
-    assert dlg.key_view.font().family() == fixed.family()
+    from pt2vhf.ui.support_dialog import mono_font
+    assert dlg.key_view.font().family() == mono_font().family()
     assert dlg.key_view.font().styleHint() == QFont.Monospace
-    if QFontInfo(fixed).fixedPitch():
+    if any(QFontDatabase.isFixedPitch(f) for f in QFontDatabase.families()):
         assert QFontInfo(dlg.key_view.font()).fixedPitch()
     assert dlg.copy_btn.text() == "Copiar chave Pix"
     assert [b.text() for b in dlg.pix_box.findChildren(type(dlg.copy_btn))] == ["Copiar chave Pix"]
@@ -256,9 +256,12 @@ def test_narrow_window_has_no_horizontal_scroll(dialog_factory):
     assert scroll.horizontalScrollBarPolicy() == Qt.ScrollBarAlwaysOff
     dlg.resize(340, 700)                       # largura de celular
     dlg.show()
-    QApplication.processEvents()
+    for _ in range(5):                         # a barra vertical pode aparecer e refazer o layout
+        QApplication.processEvents()
     body = scroll.widget()
-    assert body.width() <= scroll.viewport().width()
+    assert body.width() <= scroll.viewport().width(), (body.minimumSizeHint(), [
+        (w.objectName() or type(w).__name__, w.minimumSizeHint().width())
+        for w in body.findChildren(QWidget) if w.isVisible() and w.minimumSizeHint().width() > 200])
     bmc, sponsors = dlg.links["buy_me_a_coffee"][0], dlg.links["github_sponsors"][0]
     assert sponsors.y() > bmc.y()             # estreita: um bloco abaixo do outro
     assert dlg.copy_btn.y() > dlg.key_view.y()   # e o botão de copiar desce para baixo da chave

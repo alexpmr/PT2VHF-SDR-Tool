@@ -118,6 +118,23 @@ def _plain(text: str = "", name: str = "", bold: bool = False, wrap: bool = True
     return label
 
 
+
+MONO_FAMILIES = ("Consolas", "Cascadia Mono", "Menlo", "SF Mono", "DejaVu Sans Mono", "Liberation Mono",
+                 "Noto Sans Mono", "Courier New")
+
+
+def mono_font() -> QFont:
+    """Fonte monoespaçada real: no Windows a fonte fixa do sistema pode vir só como "monospace"."""
+    font = QFontDatabase.systemFont(QFontDatabase.FixedFont)
+    families = set(QFontDatabase.families())
+    for family in MONO_FAMILIES:
+        if family in families and QFontDatabase.isFixedPitch(family):
+            font.setFamily(family)
+            break
+    font.setStyleHint(QFont.Monospace)
+    return font
+
+
 class KeyView(QPlainTextEdit):
     """Chave Pix em letra monoespaçada: só leitura, fácil de selecionar e quebrando em qualquer
     caractere, para caber em tela estreita sem rolagem horizontal."""
@@ -194,7 +211,7 @@ class SupportDialog(QDialog):
         self._open_url = open_url or self._open_in_browser
         self._key = ""                # chave Pix em memória: é o que o botão de copiar usa
         self.setObjectName("supportDialog")
-        mono_family = QFontDatabase.systemFont(QFontDatabase.FixedFont).family().replace('"', "")
+        mono_family = mono_font().family().replace('"', "")
         self.setStyleSheet(STYLE % {"green": PIX_GREEN, "mono": mono_family})
         self.setWindowTitle(self.tr_(TITLE))
         self.setModal(False)
@@ -257,9 +274,7 @@ class SupportDialog(QDialog):
         key_row.setHorizontalSpacing(10)
         self.key_view = KeyView()
         self.key_view.setObjectName("supportPixKey")
-        mono = QFontDatabase.systemFont(QFontDatabase.FixedFont)
-        mono.setStyleHint(QFont.Monospace)
-        self.key_view.setFont(mono)
+        self.key_view.setFont(mono_font())
         self.key_view.setMinimumWidth(0)
         self.copy_btn = QPushButton(self.tr_(COPY))
         self.copy_btn.setObjectName("supportCopy")
