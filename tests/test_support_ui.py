@@ -152,8 +152,13 @@ def test_dialog_layout_matches_reference_v071(dialog_factory):
     assert tops == sorted(tops) and len(set(tops)) == len(tops)
     assert dlg.pix_title.text() == "Chave Pix"
     assert dlg.key_view.text() == TEST_KEY and dlg.key_view.isReadOnly()
-    from PySide6.QtGui import QFontInfo
-    assert QFontInfo(dlg.key_view.font()).fixedPitch()                    # letra monoespaçada
+    from PySide6.QtGui import QFont, QFontDatabase, QFontInfo
+    # letra monoespaçada: pede a fonte fixa do sistema (o runner de CI pode não ter nenhuma instalada)
+    fixed = QFontDatabase.systemFont(QFontDatabase.FixedFont)
+    assert dlg.key_view.font().family() == fixed.family()
+    assert dlg.key_view.font().styleHint() == QFont.Monospace
+    if QFontInfo(fixed).fixedPitch():
+        assert QFontInfo(dlg.key_view.font()).fixedPitch()
     assert dlg.copy_btn.text() == "Copiar chave Pix"
     assert [b.text() for b in dlg.pix_box.findChildren(type(dlg.copy_btn))] == ["Copiar chave Pix"]
     assert dlg.beneficiary_label.text() == "Beneficiário esperado: TESTE NAO USAR — BRASILIA"
