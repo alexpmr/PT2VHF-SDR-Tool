@@ -6,7 +6,9 @@ import os
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
 binaries, datas = [], []
-hiddenimports = collect_submodules("pyqtgraph") + ["rtlsdr", "sounddevice", "serial", "serial.tools.list_ports"]
+hiddenimports = collect_submodules("pyqtgraph") + ["rtlsdr", "sounddevice", "serial", "serial.tools.list_ports",
+                                                 # PT2VHF Support: Ed25519 (cryptography) e QR local (segno)
+                                                 "segno"] + collect_submodules("pt2vhf.support")
 for pkg in ("pyrtlsdrlib", "_sounddevice_data", "pyrnnoise", "faster_whisper",
             "ctranslate2", "tokenizers", "onnxruntime", "huggingface_hub", "av",
             "audiolab", "audiolab.av"):
@@ -43,6 +45,8 @@ if not os.path.isfile(banner_path):
             "the supplied 7-project PT2VHF image before packaging.")
 else:
     datas.append((banner_path, "pt2vhf/assets/branding"))
+# Marca Pix da tela Apoie o projeto (mesma imagem do Mesh Analyzer v0.7.1).
+datas.append(("pt2vhf/assets/support/pix-mark.png", "pt2vhf/assets/support"))
 for f in ("drivers/wdi-simple.exe", "drivers/libwdi-COPYING-LGPL.txt"):
     if os.path.isfile(f):
         datas.append((f, "drivers"))

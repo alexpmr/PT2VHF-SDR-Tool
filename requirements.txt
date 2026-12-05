@@ -8,3 +8,6 @@ pyrtlsdr[lib]>=0.3.0
 sgp4>=2.23
 pyrnnoise==0.4.5
 faster-whisper>=1.2,<2.0
+# PT2VHF Support (tela Apoie o projeto): Ed25519 da PyCA e QR Code local em Python puro.
+cryptography>=42
+segno>=1.6
