@@ -30,7 +30,7 @@ binaries = []
 datas = [(str(BANNER), "pt2vhf/assets/branding"),
          (str(ROOT / "pt2vhf/assets/support/pix-mark.png"), "pt2vhf/assets/support")]
 hiddenimports = ["pyqtgraph", "rtlsdr", "sounddevice", "serial", "serial.tools.list_ports"]
-hiddenimports += collect_submodules("pt2vhf.support")
+hiddenimports += collect_submodules("pt2vhf.support") + ["segno"]
 for pkg in (
     "pyqtgraph", "pyrtlsdrlib", "_sounddevice_data", "pyrnnoise",
     "faster_whisper", "ctranslate2", "tokenizers", "onnxruntime", "av",

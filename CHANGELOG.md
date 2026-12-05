@@ -3,12 +3,12 @@
 ## [1.0.12] — 2026-12-05 — Apoie o projeto e dispositivos ISM 433/868 MHz
 ### Apoie o projeto (PT2VHF Support)
 - Novo botão **♥ Apoie o projeto** no cabeçalho, em **Ajuda** e na janela **Sobre**. Abre a tela de contribuição voluntária por **Pix**, **Buy Me a Coffee** e **GitHub Sponsors**. O programa continua 100% gratuito, sem publicidade, sem assinatura obrigatória e sem diferença de funções entre quem contribui e quem não contribui.
-- Porte do módulo do PT2VHF Mesh Analyzer v0.7.1, com o mesmo contrato e o mesmo desenho de tela: mesma configuração assinada (`www.pt2vhf.com/api/support.json` + `.sig`), mesma chave pública Ed25519 (`c166fd0e203c8a4c`) e mesmos endereços. Configuração sem assinatura válida, vencida, do futuro, com versão antiga ou com qualquer campo fora do esquema é recusada.
-- Pix: a tela mostra a **chave Pix** (com **Copiar chave Pix**), o beneficiário esperado e o aviso para conferir o nome no banco, com a marca Pix. Não há valores, QR Code nem Pix Copia e Cola. O programa nunca pede senha, token ou cartão, não acompanha nem confirma pagamentos e não registra a chave em log.
+- Porte do módulo do PT2VHF Mesh Analyzer v0.7.5, com o mesmo contrato e o mesmo desenho de tela: mesma configuração assinada (`www.pt2vhf.com/api/support.json` + `.sig`), mesma chave pública Ed25519 (`c166fd0e203c8a4c`) e mesmos endereços. Configuração sem assinatura válida, vencida, do futuro, com versão antiga ou com qualquer campo fora do esquema é recusada.
+- Pix: cartão com a marca Pix, o **QR Code de valor livre** (o banco pergunta o valor) e a **chave Pix** embaixo, com o beneficiário esperado e o aviso para conferir o nome no banco, como no Mesh Analyzer v0.7.5. Não há campo de valor nem formulário. O QR é gerado no próprio computador a partir da chave e do beneficiário da configuração assinada. O programa nunca pede senha, token ou cartão, não acompanha nem confirma pagamentos e não registra a chave em log.
 - Nada é consultado até a tela ser aberta; a consulta roda em segundo plano (HTTPS, 8 s, sem redirecionamento, sem cookies, sem identificador do computador). Em qualquer falha: "Contribuições temporariamente indisponíveis", e o restante do programa segue normal.
 - O painel web (acesso pela rede) não ganhou tela nem rota de apoio.
-- Textos nos 7 idiomas do programa. Nova dependência: `cryptography` (Ed25519).
-- Autoteste (`--selftest`) confere Ed25519, a chave embutida e a marca Pix, sem rede.
+- Textos nos 7 idiomas do programa. Novas dependências: `cryptography` (Ed25519) e `segno` (QR Code).
+- Autoteste (`--selftest`) confere Ed25519, a chave embutida, a marca Pix, o BR Code e o QR, sem rede.
 ### Decodificação ISM (estilo BlueWatch 2.0, somente recepção)
 - Nova aba **Decodificação → ISM 433/868 · rtl_433**: sensores meteorológicos, TPMS, campainhas, controles e medidores Wireless M-Bus decodificados pelo **rtl_433 25.12** (GPL-2.0-or-later) embarcado, alimentado pelo IQ do mesmo SDR via rtl_tcp local (127.0.0.1), como o AIS. Um modo por vez, sem 2º dongle.
 - Faixas: 433,92 MHz, 315 MHz, 868,3 MHz, 868,95 MHz (wM-Bus T/C) e 915 MHz. Em 868 MHz o SDR é reaberto a 2,4 MS/s se estiver abaixo de 2 MS/s.
@@ -16,7 +16,7 @@
 - **Alerta de possível jammer**: o piso de ruído da faixa (percentil 20 da potência em janelas de 10 ms) é aprendido nos primeiros 30 s; acima do normal pelo limiar configurável (padrão 12 dB) por 5 s, aparece o alerta; volta com histerese. Use ganho fixo (sem AGC).
 - O rtl_433 roda sem shell, sem saídas de rede (só `-F json` no stdout) e ignorando `rtl_433.conf` do usuário.
 ### Pendências
-- Mantenedor: colar a chave no aplicativo do banco e conferir o beneficiário.
+- Mantenedor: ler o QR Code da tela com o aplicativo do banco e conferir o beneficiário (a chave já foi conferida).
 - Marca Pix: conferir a imagem contra o arquivo oficial do Banco Central e a necessidade de licença (issue 249 do Mesh Analyzer).
 - Homologação com RF real (sensores, TPMS, wM-Bus e um jammer em ambiente controlado). Testado com IQ sintético e com gravações reais do projeto rtl_433_tests reproduzidas pelo pipeline.
 

@@ -108,4 +108,4 @@ def test_unix_spec_bundles_support_assets_like_windows():
     spec = (Path(__file__).resolve().parents[1] / "packaging" / "pt2vhf_unix.spec").read_text(encoding="utf-8")
     assert "pt2vhf/assets/support/pix-mark.png" in spec
     assert 'collect_submodules("pt2vhf.support")' in spec
-    assert '"rtl_433"' in spec
+    assert '"rtl_433"' in spec and '"segno"' in spec
