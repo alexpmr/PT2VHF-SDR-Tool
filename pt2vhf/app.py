@@ -239,6 +239,26 @@ def selftest() -> int:
     except Exception as ex:  # noqa: BLE001
         check(f"AIS-catcher ({ex})", False)
     try:
+        import numpy as np
+        from .ism_rx import NoiseFloorMonitor, find_rtl433, synthetic_ism_check
+        rng = np.random.default_rng(0)
+        mon = NoiseFloorMonitor(learn_s=1, hold_s=1)
+        for sigma in [0.01] * 15 + [0.1] * 15:
+            snap = mon.update((sigma * (rng.standard_normal(24000) + 1j * rng.standard_normal(24000))
+                               ).astype(np.complex64), 240_000)
+        check("Alerta de jammer ISM (piso de ruído +20 dB sintético)", snap["state"] == "jammer")
+        path, origin = find_rtl433()
+        if getattr(sys, "frozen", False):
+            check("rtl_433 embarcado", bool(path) and origin == "embarcado")
+        if path:
+            events = [e for e in synthetic_ism_check(path) if e.get("model") == "Nexus-TH"]
+            check(f"Pipeline ISM sintético IQ->rtl_tcp local->rtl_433 ({len(events)} Nexus-TH)",
+                  bool(events) and events[0].get("humidity") == 55)
+        else:
+            say("[INFO] rtl_433 ausente neste ambiente (execução pelo código-fonte)")
+    except Exception as ex:  # noqa: BLE001
+        check(f"rtl_433 / ISM ({ex})", False)
+    try:
         from pyrnnoise import RNNoise
         import numpy as np
         den = RNNoise(sample_rate=48000)
@@ -312,6 +332,36 @@ def selftest() -> int:
         check("Fonte de áudio do computador / rádio físico (48 kHz → 240 kS/s)", len(converted) == 2048 * 5)
     except Exception as ex:  # noqa: BLE001
         check(f"Fonte de áudio ({ex})", False)
+    try:
+        # PT2VHF Support: confere, sem rede, que Ed25519 (cryptography) veio no pacote, que a chave
+        # pública embutida é válida e que a marca Pix foi empacotada. A chave de assinatura é descartável.
+        import base64 as _b64
+        import hashlib as _hashlib
+        from pathlib import Path as _Path
+        from cryptography.hazmat.primitives import serialization as _ser
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
+        from .support import crypto as _crypto, pix as _pix, trust as _trust
+        for _kid, _pub in _trust.TRUSTED_KEYS.items():
+            Ed25519PublicKey.from_public_bytes(_crypto.decode_public_key(_pub))
+            assert _crypto.key_id(_crypto.decode_public_key(_pub)) == _kid
+        _tmp = Ed25519PrivateKey.generate()   # TEST-ONLY, só em memória
+        _raw = _tmp.public_key().public_bytes(_ser.Encoding.Raw, _ser.PublicFormat.Raw)
+        _trusted = {_crypto.key_id(_raw): _b64.b64encode(_raw).decode()}
+        _sig = _crypto.build_signature_file(_crypto.key_id(_raw), _tmp.sign(b'{"a": 1}'))
+        _good = _crypto.verify(b'{"a": 1}', _sig, _trusted, frozenset()) == _crypto.key_id(_raw)
+        try:
+            _crypto.verify(b'{"a": 2}', _sig, _trusted, frozenset())
+            _good = False
+        except Exception:  # noqa: BLE001
+            pass
+        _mark = _Path(__file__).resolve().parent / "assets" / "support" / "pix-mark.png"
+        _mark_ok = _hashlib.sha256(_mark.read_bytes()).hexdigest().startswith("6caf53ff67ba4669")
+        _brcode = _pix.build_payload("123e4567-e12b-12d1-a456-426655440000", "Fulano de Tal", "BRASILIA")
+        _qr = _pix.qr_rows(_brcode)
+        check("Apoie o projeto: Ed25519, chave embutida, marca Pix, BR Code e QR local (sem rede)",
+              bool(_trust.TRUSTED_KEYS) and _good and _mark_ok and _brcode.endswith("63041D3D") and len(_qr) >= 21)
+    except Exception as ex:  # noqa: BLE001
+        check(f"Apoie o projeto ({type(ex).__name__}: {ex})", False)
     try:
         import sounddevice
         check(f"Áudio (PortAudio {sounddevice.get_portaudio_version()[1]})", True)

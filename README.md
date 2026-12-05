@@ -48,6 +48,11 @@ Plataforma inicial: **Windows** (também roda em Linux/macOS).
 - **Testes**: regressões dos módulos de tela, relatórios de diagnóstico e de formato GPX/KML.
 
 
+### Novo na v1.0.12 — Apoie o projeto
+- **♥ Apoie o projeto** (cabeçalho, Ajuda e Sobre): contribuição voluntária por Pix, Buy Me a Coffee ou GitHub Sponsors. O programa continua **100% gratuito**, sem publicidade, sem assinatura e sem nenhuma função diferente para quem contribui.
+- Os meios só aparecem se vierem da configuração **assinada (Ed25519)** publicada em www.pt2vhf.com, a mesma do Mesh Analyzer. O site só é consultado quando você abre a tela; em qualquer falha a tela mostra "Contribuições temporariamente indisponíveis" e o resto segue normal.
+- Pix pelo **QR Code** de valor livre ou pela **chave Pix** mostrada embaixo, com o beneficiário esperado. O programa nunca pede senha, token ou cartão e não acompanha pagamentos. Confira o beneficiário no aplicativo do banco antes de confirmar. Detalhes em `docs/support/README.md`.
+
 ### Novo na v1.0.11 — rádio físico por CAT e áudio do computador
 - **CAT bidirecional** (aba *CAT · Rádio*): frequência e modo sincronizados entre um rádio físico e o SDR, nos dois sentidos ou em um só. Conexão direta USB/serial para Kenwood/Elecraft, Yaesu (FT-991, FT-710, FTDX10, FT-891) e Icom CI-V, ou Hamlib `rigctld` para os demais. **Sem PTT**: só comandos de frequência/modo e porta serial com RTS/DTR desligados.
 - **Fonte "Áudio do computador"**: entrada de som (linha, USB do rádio, mixagem estéreo) como áudio já demodulado, que vai direto para filtros, gravação e decodificadores APRS/DTMF/CTCSS; ou IQ estéreo de 48/96/192 kHz.
@@ -65,6 +70,7 @@ Plataforma inicial: **Windows** (também roda em Linux/macOS).
 - **ADS-B (1090 MHz):** botão *Receber ADS-B pelo SDR* usa o decodificador Mode S nativo (DF17/18) no IQ do próprio dongle, sintonizado em 1090 MHz a 2,4 MS/s (um modo por vez). Continua aceitando `aircraft.json` de `readsb`/`dump1090`. Sem homologação com RF real até o momento.
 - **ACARS (131,550/131,725/131,825 MHz AM):** aba Decodificação > ACARS com decodificador nativo (MSK 2400 bit/s, CRC verificado) das três frequências ao mesmo tempo.
 - **AIS (161,975/162,025 MHz):** botão *Receber AIS pelo SDR* usa o AIS-catcher embarcado (GPL-3.0) alimentado pelo IQ do dongle via rtl_tcp local. Também lê arquivos NMEA `!AIVDM` externos e decodifica mensagens de posição classe A/B (1, 2, 3, 18, 19) e identificação tipo 5, incluindo MMSI, posição, velocidade e rumo.
+- **ISM 315/433/868/915 MHz (protótipo):** aba *ISM 433/868 · rtl_433* usa o rtl_433 embarcado (GPL-2.0-or-later) pelo mesmo IQ via rtl_tcp local: sensores meteorológicos, TPMS, campainhas, controles e medidores Wireless M-Bus, com destaque para dispositivos novos e alerta de possível jammer pelo piso de ruído da faixa. Somente recepção; homologação RF pendente.
 - **Radiossondas:** acompanha JSON local produzido por `radiosonde_auto_rx` ou conversor, mostrando ID, posição, altura, velocidade vertical e dados meteorológicos quando presentes. Não decodifica RS41 diretamente no SDR Tool nem prevê automaticamente a queda.
 - **Mapa conjunto:** posições em mapa OSM/Leaflet gerado localmente, com exportação CSV por fonte. Os tiles exigem Internet; nenhum envio automático para servidores externos.
 - **CAT via Hamlib:** `rigctld` TCP, consulta frequência e modo por demanda ou sincronização de leitura; envio manual de sintonia/modo para o rádio. **Sem PTT**. Requer Hamlib externo configurado.
@@ -235,6 +241,7 @@ pt2vhf/
   presets.py    pacotes de memórias prontas
   scanner.py    scanner por espectro (detecção, segmentos, prioridade, bloqueios)
   ui/           display LCD, espectro/waterfall (pyqtgraph), painéis (docks), janela principal
+  support/      PT2VHF Support (Apoie o projeto): configuração assinada, Pix e links, porte do Mesh Analyzer v0.7.5
 ```
 
 Configurações e memórias ficam em `%APPDATA%\PT2VHF-SDR-Tool\` (Linux: `~/.config/PT2VHF-SDR-Tool/`).

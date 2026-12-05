@@ -6,7 +6,9 @@ import os
 from PyInstaller.utils.hooks import collect_data_files, collect_dynamic_libs, collect_submodules
 
 binaries, datas = [], []
-hiddenimports = collect_submodules("pyqtgraph") + ["rtlsdr", "sounddevice", "serial", "serial.tools.list_ports"]
+hiddenimports = collect_submodules("pyqtgraph") + ["rtlsdr", "sounddevice", "serial", "serial.tools.list_ports",
+                                                 # PT2VHF Support: Ed25519 (cryptography) e QR local (segno)
+                                                 "segno"] + collect_submodules("pt2vhf.support")
 for pkg in ("pyrtlsdrlib", "_sounddevice_data", "pyrnnoise", "faster_whisper",
             "ctranslate2", "tokenizers", "onnxruntime", "huggingface_hub", "av",
             "audiolab", "audiolab.av"):
@@ -43,14 +45,17 @@ if not os.path.isfile(banner_path):
             "the supplied 7-project PT2VHF image before packaging.")
 else:
     datas.append((banner_path, "pt2vhf/assets/branding"))
+# Marca Pix da tela Apoie o projeto (mesma imagem do Mesh Analyzer v0.7.1).
+datas.append(("pt2vhf/assets/support/pix-mark.png", "pt2vhf/assets/support"))
 for f in ("drivers/wdi-simple.exe", "drivers/libwdi-COPYING-LGPL.txt"):
     if os.path.isfile(f):
         datas.append((f, "drivers"))
 # Decodificadores externos embarcados, com licenças e fonte correspondente:
 #   sonde_decoders/  fsk_demod (LGPL-2.1) + rs41mod (GPL-3.0)  <- packaging/build_sonde_decoders.sh
 #   ais_catcher/     AIS-catcher (GPL-3.0)                     <- packaging/prepare_ais_catcher.sh
-# No Windows são obrigatórios: sem eles Sondas/AIS não funcionam pelo SDR.
-for bundle in ("sonde_decoders", "ais_catcher"):
+#   rtl_433/         rtl_433 (GPL-2.0-or-later)                <- packaging/prepare_rtl433.sh
+# No Windows são obrigatórios: sem eles Sondas/AIS/ISM não funcionam pelo SDR.
+for bundle in ("sonde_decoders", "ais_catcher", "rtl_433"):
     bundle_dir = os.path.join("packaging", bundle)
     if os.path.isdir(bundle_dir):
         for root, _dirs, files in os.walk(bundle_dir):
@@ -59,7 +64,7 @@ for bundle in ("sonde_decoders", "ais_catcher"):
                 datas.append((os.path.join(root, f), rel))
     elif os.name == "nt" and os.environ.get("PT2VHF_ALLOW_MISSING_DECODERS") != "1":
         raise FileNotFoundError(
-            f"packaging/{bundle} ausente. Rode build_sonde_decoders.sh / prepare_ais_catcher.sh "
+            f"packaging/{bundle} ausente. Rode build_sonde_decoders.sh / prepare_ais_catcher.sh / prepare_rtl433.sh "
             "antes do PyInstaller.")
 blog_dir = os.path.join("packaging", "rtlsdr_blog")
 if os.path.isdir(blog_dir):

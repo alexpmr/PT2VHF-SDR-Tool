@@ -123,7 +123,8 @@ def test_banner_packaging_and_version_ready_for_major_release():
     spec = (root / "pt2vhf.spec").read_text(encoding="utf-8")
     assert 'datas.append((banner_path, "pt2vhf/assets/branding"))' in spec
     pkg = (root / "pyproject.toml").read_text(encoding="utf-8")
-    assert '"pt2vhf" = ["assets/branding/welcome-banner.jpg"]' in pkg
+    package_data = next(line for line in pkg.splitlines() if line.startswith('"pt2vhf" = ['))
+    assert '"assets/branding/welcome-banner.jpg"' in package_data
     from pt2vhf import __version__
     assert f'version = "{__version__}"' in pkg
     assert __version__.startswith("1.0.")

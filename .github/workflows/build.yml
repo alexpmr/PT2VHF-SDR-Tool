@@ -24,13 +24,15 @@ jobs:
         run: |
           python --version
           ldconfig -p | grep 'libEGL.so.1'
-      - run: python -m pip install numpy scipy PySide6==6.11.3 pyqtgraph pytest "sgp4>=2.23" "pyserial>=3.5"
+      - run: python -m pip install numpy scipy PySide6==6.11.3 pyqtgraph pytest "sgp4>=2.23" "pyserial>=3.5" "cryptography>=42" "segno>=1.6"
       - name: Decodificadores externos nativos (testes ponta a ponta sintéticos)
         run: |
           if command -v cc >/dev/null; then bash packaging/build_sonde_decoders.sh native
           else echo "sem compilador C: teste ponta a ponta RS41 será pulado"; fi
           if command -v cmake >/dev/null && command -v c++ >/dev/null; then bash packaging/prepare_ais_catcher.sh native
           else echo "sem cmake/c++: teste ponta a ponta AIS-catcher será pulado"; fi
+          if command -v cmake >/dev/null && command -v cc >/dev/null; then bash packaging/prepare_rtl433.sh native
+          else echo "sem cmake/cc: teste ponta a ponta rtl_433 será pulado"; fi
       - name: Testes Linux / Qt offscreen (diagnóstico independente)
         run: python -X faulthandler scripts/run_tests.py
         env:
@@ -131,6 +133,12 @@ jobs:
             cp "/c/Windows/System32/$f" packaging/ais_catcher/
           done
           ls -la packaging/ais_catcher
+      - name: rtl_433 25.12 (GPL-2.0-or-later, executável estático oficial com SHA-256 fixo)
+        shell: bash
+        run: |
+          set -e
+          bash packaging/prepare_rtl433.sh windows packaging/rtl_433
+          ls -la packaging/rtl_433
       - name: PyInstaller (pasta + portátil)
         env:
           PT2VHF_RELEASE_TEXT_SPLASH: ${{ (github.head_ref == 'release/stable-v1.0.2-rsp1-20261115' || github.head_ref == 'fix/ota-launch-103-20261115' || github.head_ref == 'release/stable-v1.0.4-backlog-20261116' || github.head_ref == 'release/stable-v1.0.5-verified-20261119' || github.head_ref == 'release/stable-v1.0.6-waterfall-20261122' || startsWith(github.head_ref, 'claude/')) && '1' || '0' }}
@@ -177,7 +185,8 @@ jobs:
           foreach ($f in @("sonde_decoders\fsk_demod.exe", "sonde_decoders\rs41mod.exe", "sonde_decoders\LICENSE-GPL-3.0.txt",
                            "sonde_decoders\LICENSE-LGPL-2.1.txt", "sonde_decoders\source\demod\mod\rs41mod.c",
                            "ais_catcher\AIS-catcher.exe", "ais_catcher\Licenses\AIS-catcher", "ais_catcher\msvcp140.dll",
-                           "ais_catcher\vcruntime140_1.dll", "ais_catcher\source\AIS-catcher-0.71-source.zip")) {
+                           "ais_catcher\vcruntime140_1.dll", "ais_catcher\source\AIS-catcher-0.71-source.zip",
+                           "rtl_433\rtl_433.exe", "rtl_433\COPYING", "rtl_433\source\rtl_433-25.12-source.zip")) {
             if (-not (Test-Path "$dir\_internal\$f")) { throw "$f ausente da instalação" }
           }
           $p = Start-Process -FilePath "$dir\PT2VHF-SDR-Tool.exe" -ArgumentList "--selftest" -Wait -PassThru
