@@ -1,5 +1,10 @@
 # Backlog — PT2VHF SDR Tool
 
+## P2 — ISM 433/868 MHz via rtl_433 e alerta de jammer, estilo BlueWatch 2.0 (pedido 04/12/2026)
+- Estado: **implementado e testado sem RF**, entra na v1.0.12 junto com Apoie o projeto (PR #43 → stable `release/stable-v1.0.12-apoie-ism-20261205`). Não homologado com RF real.
+- Escopo: somente recepção, mesmo SDR, um modo por vez. LoRa (Meshtastic/MeshCore/LoRaWAN), ESP32/Wi-Fi e Remote ID ficam fora (exigem outro hardware).
+- Aceite pendente: sensor 433,92 MHz real, TPMS real, medidor wM-Bus 868,95 MHz (se houver), alerta de jammer com fonte de ruído controlada e ganho fixo; autoteste do .exe Windows com o rtl_433 embarcado.
+
 ## Apoie o projeto (PT2VHF Support) — publicado na v1.0.12 (pedidos de 02 e 03/12/2026)
 
 **Origem:** pedido do mantenedor de 02/12/2026 (referência Mesh Analyzer v0.7.0), revisto em 03/12/2026 para a referência **v0.7.1** (tela só com a chave Pix, sem valores, QR Code ou Pix Copia e Cola, com a marca Pix). Issue #40, PR rascunho #41. Branch `claude/project-thread-ui9sul`, a partir de `release/stable-v1.0.11-cat-audio-20261201` (código da v1.0.11). Mesmo contrato, chave, configuração e endereços. Distribuição só pelo site (sem loja), então não há política de loja a considerar.
