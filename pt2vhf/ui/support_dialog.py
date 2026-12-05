@@ -1,5 +1,6 @@
 """Tela "Apoie o projeto" (PT2VHF Support): contribuição voluntária por Pix, Buy Me a Coffee e
-GitHub Sponsors. Desenho do PT2VHF Mesh Analyzer v0.7.1 (tela só com a chave Pix).
+GitHub Sponsors. Desenho do PT2VHF Mesh Analyzer v0.7.5: cartão branco do Pix com a marca, o QR Code
+de valor livre e a chave embaixo (Mesh #254, v0.7.3).
 
 O programa é e continua 100% gratuito: esta tela não libera nem bloqueia nenhuma função. Ela só
 mostra os meios que vierem da configuração assinada e validada por ``pt2vhf.support``. Regras:
@@ -7,8 +8,10 @@ mostra os meios que vierem da configuração assinada e validada por ``pt2vhf.su
 * nada é consultado até a tela ser aberta; a consulta roda em segundo plano (thread do serviço)
   e a tela só acompanha o resultado por um QTimer na thread da interface;
 * todo dado recebido entra como texto puro (``Qt.PlainText`` / campo só leitura), nunca como HTML;
-* a chave Pix vem da configuração assinada e nunca fica fixa no código; o botão de copiar usa a
-  chave guardada em memória, não o texto do campo; a chave não vai para o log;
+* a chave Pix vem da configuração assinada e nunca fica fixa no código; o QR Code é gerado pelo
+  serviço, a partir da chave e do beneficiário já validados, sem valor (o banco pergunta o valor);
+  só é desenhado se a matriz for plausível (quadrada, 21 a 177 módulos, só "0" e "1"), senão o
+  cartão mostra a marca e a chave; não há campo de valor nem formulário; a chave não vai para o log;
 * os links são conferidos de novo pelo serviço na hora de abrir e vão para o navegador padrão;
 * qualquer falha mostra "Contribuições temporariamente indisponíveis" e o resto segue normal.
 
@@ -23,8 +26,8 @@ import logging
 from pathlib import Path
 
 from PySide6.QtCore import QSize, QTimer, QUrl, Qt
-from PySide6.QtGui import QDesktopServices, QFont, QFontDatabase, QPixmap, QTextOption
-from PySide6.QtWidgets import (QApplication, QDialog, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
+from PySide6.QtGui import QColor, QDesktopServices, QPainter, QPixmap, QTextOption
+from PySide6.QtWidgets import (QDialog, QFrame, QGraphicsOpacityEffect, QGridLayout, QHBoxLayout,
                                QLabel, QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget)
 
 from ..i18n import translate
@@ -36,6 +39,8 @@ PIX_MARK = Path(__file__).resolve().parents[1] / "assets" / "support" / "pix-mar
 PIX_MARK_SHA256 = "6caf53ff67ba4669d0e72988e0ed5b0715e5cf0d714e78e873b5bd0ff6f25dd4"
 PIX_MARK_SIZE = QSize(180, 80)
 PIX_GREEN = "#77B6A8"
+QR_MAX = 240                     # largura máxima do QR Code na tela (px lógicos), como no Mesh
+QR_QUIET = 4                     # margem branca do QR Code, em módulos
 NARROW = 520                     # abaixo disso os blocos de link ficam um abaixo do outro
 
 TITLE = "Apoie o projeto"
@@ -45,10 +50,6 @@ INTRO_DETAIL = ("Sua contribuição voluntária ajuda a manter a infraestrutura,
                 "desenvolvimento de novas funcionalidades.")
 LOADING = "Verificando os meios de contribuição..."
 UNAVAILABLE = "Contribuições temporariamente indisponíveis. As demais funcionalidades permanecem operacionais."
-PIX_KEY = "Chave Pix"
-COPY = "Copiar chave Pix"
-COPIED = "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix."
-COPY_FAILED = "Não foi possível copiar. Selecione a chave e copie manualmente."
 BENEFICIARY = "Beneficiário esperado:"
 WARNING = "Antes de confirmar o Pix, confira o nome e os dados do beneficiário apresentados pelo seu banco."
 OTHER_WAYS = "Outras formas de contribuir"
@@ -63,11 +64,10 @@ MENU = "♥ Apoie o projeto…"
 TOOLTIP = "Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito."
 
 # Todo texto fixo da tela e dos botões de acesso; cada um precisa estar no catálogo de idiomas.
-TEXTS = (TITLE, INTRO_STRONG, INTRO_DETAIL, LOADING, UNAVAILABLE, PIX_KEY, COPY, COPIED, COPY_FAILED,
-         BENEFICIARY, WARNING, OTHER_WAYS, INTERNATIONAL, ONE_TIME, LINKS_NOTE, THANKS, CLOSE, BUTTON, MENU,
+TEXTS = (TITLE, INTRO_STRONG, INTRO_DETAIL, LOADING, UNAVAILABLE, BENEFICIARY, WARNING, OTHER_WAYS, INTERNATIONAL, ONE_TIME, LINKS_NOTE, THANKS, CLOSE, BUTTON, MENU,
          TOOLTIP)
 
-# Mesma ordem, ícones e descrições do Mesh Analyzer v0.7.1.
+# Mesma ordem, ícones e descrições do Mesh Analyzer v0.7.5.
 LINK_METHODS = (("buy_me_a_coffee", "☕", "Buy Me a Coffee", INTERNATIONAL),
                 ("github_sponsors", "♥", "GitHub Sponsors", ONE_TIME))
 POLL_MS = 300
@@ -76,14 +76,14 @@ POLL_MS = 300
 STYLE = """
 QLabel#supportTitle { font-size: 17px; font-weight: bold; }
 QLabel#supportIntro { font-size: 13px; font-weight: bold; }
-QLabel#supportPixTitle { font-size: 15px; font-weight: bold; }
 QLabel#supportLinksTitle { font-size: 13px; font-weight: bold; }
 QFrame#supportPix { border: 1px solid rgba(128, 128, 128, 90); border-left: 4px solid %(green)s;
                     border-radius: 10px; background: rgba(119, 182, 168, 18); }
 QFrame#supportPix QLabel, QPushButton#supportLinkCard QLabel, QWidget#supportBody { background: transparent; }
-QLabel#supportPixMark { background: #ffffff; border-radius: 8px; }
-QPlainTextEdit#supportPixKey { font-family: "%(mono)s", Consolas, Menlo, monospace; font-size: 15px;
-                          font-weight: 600; padding: 6px 10px; }
+QFrame#supportCard { background: #ffffff; border: none; border-radius: 12px; }
+QFrame#supportCard QLabel, QFrame#supportCard QWidget { background: #ffffff; }
+QPlainTextEdit#supportPixKey { background: #ffffff; color: #000000; border: none; font-size: 17px;
+                               font-weight: bold; padding: 0; }
 QPushButton#supportLinkCard { text-align: left; padding: 0; border-radius: 9px;
                               border: 1px solid rgba(128, 128, 128, 110); background: rgba(128, 128, 128, 22); }
 QPushButton#supportLinkCard:hover, QPushButton#supportLinkCard:focus { background: rgba(128, 128, 128, 55); }
@@ -119,25 +119,9 @@ def _plain(text: str = "", name: str = "", bold: bool = False, wrap: bool = True
 
 
 
-MONO_FAMILIES = ("Consolas", "Cascadia Mono", "Menlo", "SF Mono", "DejaVu Sans Mono", "Liberation Mono",
-                 "Noto Sans Mono", "Courier New")
-
-
-def mono_font() -> QFont:
-    """Fonte monoespaçada real: no Windows a fonte fixa do sistema pode vir só como "monospace"."""
-    font = QFontDatabase.systemFont(QFontDatabase.FixedFont)
-    families = set(QFontDatabase.families())
-    for family in MONO_FAMILIES:
-        if family in families and QFontDatabase.isFixedPitch(family):
-            font.setFamily(family)
-            break
-    font.setStyleHint(QFont.Monospace)
-    return font
-
-
 class KeyView(QPlainTextEdit):
-    """Chave Pix em letra monoespaçada: só leitura, fácil de selecionar e quebrando em qualquer
-    caractere, para caber em tela estreita sem rolagem horizontal."""
+    """Chave Pix centralizada, em negrito, só leitura e fácil de selecionar; quebra em qualquer
+    caractere para caber em tela estreita sem rolagem horizontal."""
 
     def __init__(self):
         super().__init__()
@@ -148,6 +132,11 @@ class KeyView(QPlainTextEdit):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setTabChangesFocus(True)
+        self.setFrameShape(QFrame.NoFrame)
+        option = self.document().defaultTextOption()
+        option.setAlignment(Qt.AlignHCenter)
+        option.setWrapMode(QTextOption.WrapAnywhere)
+        self.document().setDefaultTextOption(option)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.document().documentLayout().documentSizeChanged.connect(lambda _size: self._fit())
 
@@ -167,6 +156,63 @@ class KeyView(QPlainTextEdit):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self._fit()
+
+
+def valid_qr(rows) -> bool:
+    """Mesmo filtro do Mesh: matriz quadrada de 21 a 177 módulos, só "0" e "1"."""
+    return (isinstance(rows, list) and 21 <= len(rows) <= 177
+            and all(isinstance(r, str) and len(r) == len(rows) and set(r) <= {"0", "1"} for r in rows))
+
+
+class QrView(QWidget):
+    """QR Code desenhado da matriz recebida do serviço: módulos pretos em fundo branco, com margem
+    de 4 módulos, quadrado e com até 240 px de lado (encolhe em tela estreita)."""
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("supportQr")
+        self.setAccessibleName("QR Code Pix")
+        self._rows: list[str] = []
+        policy = QSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+        self.setMinimumSize(160, 160)
+        self.setMaximumSize(QR_MAX, QR_MAX)
+
+    def rows(self) -> list[str]:
+        return list(self._rows)
+
+    def set_rows(self, rows) -> bool:
+        self._rows = list(rows) if valid_qr(rows) else []
+        self.setVisible(bool(self._rows))
+        self.update()
+        return bool(self._rows)
+
+    def sizeHint(self) -> QSize:
+        return QSize(QR_MAX, QR_MAX)
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def heightForWidth(self, width: int) -> int:
+        return min(width, QR_MAX)
+
+    def paintEvent(self, event):
+        if not self._rows:
+            return
+        side = min(self.width(), self.height())
+        total = len(self._rows) + 2 * QR_QUIET
+        module = side / total
+        painter = QPainter(self)
+        painter.fillRect(0, 0, side, side, QColor("#ffffff"))
+        black = QColor("#000000")
+        for r, row in enumerate(self._rows):
+            y0, y1 = round((r + QR_QUIET) * module), round((r + QR_QUIET + 1) * module)
+            for c, bit in enumerate(row):
+                if bit == "1":
+                    x0, x1 = round((c + QR_QUIET) * module), round((c + QR_QUIET + 1) * module)
+                    painter.fillRect(x0, y0, x1 - x0, y1 - y0, black)
+        painter.end()
 
 
 class LinkCard(QPushButton):
@@ -209,10 +255,9 @@ class SupportDialog(QDialog):
         self._service = service
         self._lang = language
         self._open_url = open_url or self._open_in_browser
-        self._key = ""                # chave Pix em memória: é o que o botão de copiar usa
+        self._key = ""                # chave Pix recebida da configuração validada
         self.setObjectName("supportDialog")
-        mono_family = mono_font().family().replace('"', "")
-        self.setStyleSheet(STYLE % {"green": PIX_GREEN, "mono": mono_family})
+        self.setStyleSheet(STYLE % {"green": PIX_GREEN})
         self.setWindowTitle(self.tr_(TITLE))
         self.setModal(False)
         self.resize(620, 680)
@@ -254,37 +299,35 @@ class SupportDialog(QDialog):
         self.status_label = _plain("", "supportStatus", bold=True)
         lay.addWidget(self.status_label)
 
-        # Bloco do Pix: faixa lateral Verde Pix; marca, título, chave + botão, beneficiário, aviso.
+        # Bloco do Pix (Mesh v0.7.5): faixa lateral Verde Pix; cartão branco centralizado com a marca,
+        # o QR Code de valor livre e a chave embaixo; depois o beneficiário e o aviso.
         self.pix_box = QFrame()
         self.pix_box.setObjectName("supportPix")
+        self.pix_box.setAccessibleName("Pix")
         pix = QVBoxLayout(self.pix_box)
         pix.setContentsMargins(16, 14, 16, 12)
         pix.setSpacing(8)
+        self.pix_card = QFrame()
+        self.pix_card.setObjectName("supportCard")
+        self.pix_card.setMaximumWidth(300)
+        card = QVBoxLayout(self.pix_card)
+        card.setContentsMargins(16, 14, 16, 16)
+        card.setSpacing(10)
         self.pix_mark = QLabel()
         self.pix_mark.setObjectName("supportPixMark")
         self.pix_mark.setTextFormat(Qt.PlainText)
         self.pix_mark.setAccessibleName("Pix")
         self.pix_mark.setFixedSize(PIX_MARK_SIZE)
         self.pix_mark.setPixmap(self._mark_pixmap())
-        pix.addWidget(self.pix_mark, 0, Qt.AlignLeft)       # sozinha na linha, com área livre
-        pix.addSpacing(4)
-        self.pix_title = _plain(self.tr_(PIX_KEY), "supportPixTitle", bold=True)
-        pix.addWidget(self.pix_title)
-        key_row = self._key_row = QGridLayout()
-        key_row.setHorizontalSpacing(10)
+        card.addWidget(self.pix_mark, 0, Qt.AlignHCenter)
+        self.qr_view = QrView()
+        self.qr_view.hide()
+        card.addWidget(self.qr_view, 0, Qt.AlignHCenter)
         self.key_view = KeyView()
         self.key_view.setObjectName("supportPixKey")
-        self.key_view.setFont(mono_font())
         self.key_view.setMinimumWidth(0)
-        self.copy_btn = QPushButton(self.tr_(COPY))
-        self.copy_btn.setObjectName("supportCopy")
-        self.copy_btn.clicked.connect(self.copy_key)
-        key_row.addWidget(self.key_view, 0, 0)
-        key_row.setColumnStretch(0, 1)
-        pix.addLayout(key_row)
-        self.copy_feedback = _plain("", "supportCopyStatus")
-        self.copy_feedback.hide()                        # só ocupa espaço depois de copiar
-        pix.addWidget(self.copy_feedback)
+        card.addWidget(self.key_view)
+        pix.addWidget(self.pix_card, 0, Qt.AlignHCenter)
         self.beneficiary_label = _plain("", "supportBeneficiary")
         pix.addWidget(self.beneficiary_label)
         self.warning_label = _plain(self.tr_(WARNING), "supportWarning", bold=True)
@@ -350,11 +393,6 @@ class SupportDialog(QDialog):
             self._cards.addWidget(card, i if narrow else 0, 0 if narrow else i)
         for column in range(2):
             self._cards.setColumnStretch(column, 0 if narrow and column else 1)
-        # Tela estreita: o botão de copiar desce para baixo da chave, que fica com a largura toda.
-        self._key_row.removeWidget(self.copy_btn)
-        self._key_row.addWidget(self.copy_btn, 1 if narrow else 0, 0 if narrow else 1,
-                                Qt.AlignLeft if narrow else Qt.Alignment())
-        self._key_row.setColumnStretch(1, 0)
         # O endereço do site também desce para baixo do agradecimento.
         footer = getattr(self, "_footer", None)
         if footer is not None:
@@ -395,11 +433,9 @@ class SupportDialog(QDialog):
         self.status_label.hide()
         pix = methods.get("pix") or {}
         if pix.get("enabled") and isinstance(pix.get("key"), str):
-            if pix["key"] != self._key:
-                self.copy_feedback.setText("")
-                self.copy_feedback.hide()
             self._key = pix["key"]
             self.key_view.setText(self._key)
+            self.qr_view.set_rows(pix.get("qr"))           # sem QR válido: só a marca e a chave
             self.beneficiary_label.setText("%s %s — %s" % (self.tr_(BENEFICIARY), pix["merchant_name"],
                                                            pix["merchant_city"]))
             self.pix_box.show()
@@ -426,22 +462,7 @@ class SupportDialog(QDialog):
         self._key = ""
         self.key_view.setText("")
         self.beneficiary_label.setText("")
-        self.copy_feedback.setText("")
-        self.copy_feedback.hide()
-
-    # --- Pix --------------------------------------------------------------------------------
-    def copy_key(self) -> None:
-        """Copia a chave recebida (em memória), não o texto do campo. Copiar não é pagar."""
-        if not self._key:
-            return
-        if self.key_view.text() != self._key:
-            self.key_view.setText(self._key)
-        try:
-            QApplication.clipboard().setText(self._key)
-            self.copy_feedback.setText(self.tr_(COPIED))
-        except Exception:
-            self.copy_feedback.setText(self.tr_(COPY_FAILED))
-        self.copy_feedback.show()
+        self.qr_view.set_rows(None)
 
     # --- links ------------------------------------------------------------------------------
     def open_link(self, method: str) -> None:
