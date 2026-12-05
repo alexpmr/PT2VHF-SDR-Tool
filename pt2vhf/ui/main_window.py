@@ -35,6 +35,7 @@ from .occupancy_panel import OccupancyPanel
 from .traffic_panel import SourceTab
 from .sonde_decoder_panel import SondeDecoderPanel
 from .acars_panel import AcarsPanel
+from .ism_panel import IsmPanel
 from ..i18n import LANGUAGES, apply_language, flag_icon, translate
 from .rigctl_panel import RigCtlPanel
 from .live_captions_panel import LiveCaptionsPanel
@@ -176,7 +177,8 @@ class MainWindow(QMainWindow):
         self.sonde_area.addTab(self.sonde_feed, "Telemetria externa")
         self.sonde_worker = None
         self.acars_panel = AcarsPanel()
-        self.live_worker = None      # ADS-B, AIS ou ACARS pelo SDR atual (um por vez)
+        self.ism_panel = IsmPanel(self.cfg)
+        self.live_worker = None      # ADS-B, AIS, ACARS ou ISM pelo SDR atual (um por vez)
         self.live_kind = ""
         self.scan_panel = ScannerPanel(self.cfg, self.bank.categories + ["Descobertas"])
         self.occupancy_panel = OccupancyPanel(self.occupancy)
@@ -189,6 +191,7 @@ class MainWindow(QMainWindow):
         self.decoder_tabs.addTab(_scroll(self.ais_panel), "AIS")
         self.decoder_tabs.addTab(_scroll(self.dec_panel), "APRS / DTMF / CTCSS")
         self.decoder_tabs.addTab(self.acars_panel, "ACARS")
+        self.decoder_tabs.addTab(self.ism_panel, "ISM 433/868 · rtl_433")
         # Configuração Whisper e histórico são páginas independentes, sem controles duplicados.
         self.tools_tabs = QTabWidget()
         self.caption_settings_page = _scroll(self.live_captions_panel.settings_widget)
@@ -679,6 +682,8 @@ class MainWindow(QMainWindow):
         self.ais_panel.liveStopRequested.connect(lambda _k: self._stop_live())
         self.acars_panel.startRequested.connect(lambda: self._start_live("ACARS"))
         self.acars_panel.stopRequested.connect(self._stop_live)
+        self.ism_panel.startRequested.connect(lambda: self._start_live("ISM"))
+        self.ism_panel.stopRequested.connect(self._stop_live)
 
         self.fft.currentIndexChanged.connect(lambda _: self._set_engine("fft_size", self.fft.currentData()))
         self.cmap.currentTextChanged.connect(lambda n: (self.wf.set_colormap(n), self.cfg.__setitem__("wf_colormap", n)))
@@ -1800,6 +1805,8 @@ class MainWindow(QMainWindow):
     def _live_status(self, kind: str, text: str):
         if kind == "ACARS":
             self.acars_panel.status.setText(text)
+        elif kind == "ISM":
+            self.ism_panel.status.setText(text)
         else:
             panel = self.adsb_panel if kind == "ADS-B" else self.ais_panel
             panel.live_status.setText(text)
@@ -1809,6 +1816,7 @@ class MainWindow(QMainWindow):
         from ..ais_rx import AISReceiver
         from ..decoders.acars import ACARS_FREQS_HZ, AcarsReceiver
         from ..decoders.modes import ADSB_FREQ_HZ, MIN_SAMPLE_RATE, ADSBReceiver
+        from ..ism_rx import ISM_BANDS, ISMReceiver, NoiseFloorMonitor, channel_rate
         self._stop_live()
         self._stop_sonde()
         if not self.engine.running or self.engine.source is None:
@@ -1817,8 +1825,16 @@ class MainWindow(QMainWindow):
         if self.cfg.get("source") == "Simulador":
             self._live_status(kind, "Selecione um receptor físico ou um arquivo IQ gravado.")
             return
-        freq = {"ADS-B": ADSB_FREQ_HZ, "AIS": 161_975_000, "ACARS": ACARS_FREQS_HZ[0]}[kind]
-        if kind == "ADS-B" and self.engine.sample_rate < MIN_SAMPLE_RATE:
+        ism_band = ISM_BANDS[self.ism_panel.band_key()] if kind == "ISM" else None
+        freq = ism_band.center_hz if ism_band else {
+            "ADS-B": ADSB_FREQ_HZ, "AIS": 161_975_000, "ACARS": ACARS_FREQS_HZ[0]}[kind]
+        needs_reopen = kind == "ADS-B" and self.engine.sample_rate < MIN_SAMPLE_RATE
+        if ism_band is not None:
+            try:
+                channel_rate(int(self.engine.sample_rate), ism_band.target_rate)
+            except ValueError:
+                needs_reopen = True       # 868 MHz (~1 MS/s) com o SDR a 1,2 MS/s
+        if needs_reopen:
             if not self.engine.source.tunable:
                 self._live_status(kind, "ADS-B exige IQ de pelo menos 2,4 MS/s.")
                 return
@@ -1830,17 +1846,17 @@ class MainWindow(QMainWindow):
                 self.rx_panel.rate.setCurrentIndex(idx)
             self.stop_source()
             self.start_source(opts)
-            if not self.engine.running or self.engine.sample_rate < MIN_SAMPLE_RATE:
+            if not self.engine.running or self.engine.sample_rate < 2_000_000:
                 self._live_status(kind, "Não foi possível reabrir o SDR a 2,4 MS/s.")
                 return
         if not self._freq_supported(freq):
             self._live_status(kind, "A frequência está fora do alcance do dispositivo.")
             return
         self.tune(freq)
-        if kind == "ADS-B" and self.engine.source.tunable:
-            self.engine.set_center(ADSB_FREQ_HZ)      # pulsos centrados, sem aliasing
-        elif kind == "ACARS":
-            self.set_mode("AM")
+        if kind in ("ADS-B", "ISM") and self.engine.source.tunable:
+            self.engine.set_center(freq)              # canal centrado, sem aliasing
+        if kind in ("ACARS", "ISM"):
+            self.set_mode("AM")                        # ISM: OOK audível; o rtl_433 usa o IQ
         elif kind == "AIS":
             self.set_mode("NFM")
         fs = int(self.engine.sample_rate)
@@ -1851,6 +1867,11 @@ class MainWindow(QMainWindow):
                 worker = ADSBReceiver(fs, lambda snap: put(("live_adsb", snap, time.time())), status)
             elif kind == "AIS":
                 worker = AISReceiver(fs, lambda track: put(("live_ais", track, time.time())), status)
+            elif kind == "ISM":
+                monitor = NoiseFloorMonitor(threshold_db=self.ism_panel.threshold.value())
+                worker = ISMReceiver(fs, ism_band, lambda ev: put(("live_ism", ev, time.time())), status,
+                                     on_noise=lambda snap: put(("live_ism_noise", snap, time.time())),
+                                     monitor=monitor)
             else:
                 worker = AcarsReceiver(fs, lambda msg: put(("live_acars", msg, time.time())), status)
             worker.start()
@@ -1864,6 +1885,8 @@ class MainWindow(QMainWindow):
     def _live_running(self, kind: str, on: bool):
         if kind == "ACARS":
             self.acars_panel.running(on)
+        elif kind == "ISM":
+            self.ism_panel.running(on)
         elif kind in ("ADS-B", "AIS"):
             (self.adsb_panel if kind == "ADS-B" else self.ais_panel).live_running(on)
 
@@ -1888,6 +1911,10 @@ class MainWindow(QMainWindow):
             self.ais_panel.add_live_record(data)
         elif kind == "live_acars":
             self.acars_panel.add_message(data)
+        elif kind == "live_ism":
+            self.ism_panel.add_event(data)
+        elif kind == "live_ism_noise":
+            self.ism_panel.set_noise(data)
         elif kind == "live_status":
             self._live_status(*data)
         else:

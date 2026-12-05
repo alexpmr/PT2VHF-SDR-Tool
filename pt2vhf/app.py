@@ -239,6 +239,26 @@ def selftest() -> int:
     except Exception as ex:  # noqa: BLE001
         check(f"AIS-catcher ({ex})", False)
     try:
+        import numpy as np
+        from .ism_rx import NoiseFloorMonitor, find_rtl433, synthetic_ism_check
+        rng = np.random.default_rng(0)
+        mon = NoiseFloorMonitor(learn_s=1, hold_s=1)
+        for sigma in [0.01] * 15 + [0.1] * 15:
+            snap = mon.update((sigma * (rng.standard_normal(24000) + 1j * rng.standard_normal(24000))
+                               ).astype(np.complex64), 240_000)
+        check("Alerta de jammer ISM (piso de ruído +20 dB sintético)", snap["state"] == "jammer")
+        path, origin = find_rtl433()
+        if getattr(sys, "frozen", False):
+            check("rtl_433 embarcado", bool(path) and origin == "embarcado")
+        if path:
+            events = [e for e in synthetic_ism_check(path) if e.get("model") == "Nexus-TH"]
+            check(f"Pipeline ISM sintético IQ->rtl_tcp local->rtl_433 ({len(events)} Nexus-TH)",
+                  bool(events) and events[0].get("humidity") == 55)
+        else:
+            say("[INFO] rtl_433 ausente neste ambiente (execução pelo código-fonte)")
+    except Exception as ex:  # noqa: BLE001
+        check(f"rtl_433 / ISM ({ex})", False)
+    try:
         from pyrnnoise import RNNoise
         import numpy as np
         den = RNNoise(sample_rate=48000)

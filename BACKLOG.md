@@ -1,5 +1,10 @@
 # Backlog — PT2VHF SDR Tool
 
+## P2 — ISM 433/868 MHz via rtl_433 e alerta de jammer, estilo BlueWatch 2.0 (pedido 04/12/2026)
+- Estado: **implementado e testado sem RF** (PR rascunho na branch `claude/project-thread-rspur4`, base `release/base-v1.0.11`). Não homologado nem publicado.
+- Escopo: somente recepção, mesmo SDR, um modo por vez. LoRa (Meshtastic/MeshCore/LoRaWAN), ESP32/Wi-Fi e Remote ID ficam fora (exigem outro hardware).
+- Aceite pendente: sensor 433,92 MHz real, TPMS real, medidor wM-Bus 868,95 MHz (se houver), alerta de jammer com fonte de ruído controlada e ganho fixo; autoteste do .exe Windows com o rtl_433 embarcado.
+
 ## v1.0.10 — Limpeza e controle da busca de atualizações (28/11/2026)
 
 **Origem:** branch `release/stable-v1.0.10-limpeza-20261128`, a partir da v1.0.9 publicada, com o PR #35 (decisões do mantenedor às perguntas 2, 3, 4 e 6 do Reversa). DCS (pergunta 5) fica para outra versão.
