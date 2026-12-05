@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from pt2vhf.support import SecurityError, SupportService, TransportError
-from pt2vhf.support import client, crypto, schema, trust, urls
+from pt2vhf.support import client, crypto, pix, schema, trust, urls
 
 NOW = 1_800_000_000  # 2027-01-15T08:00:00Z
 ISO = lambda ts: __import__("datetime").datetime.fromtimestamp(ts, __import__("datetime").timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -386,12 +386,25 @@ class Service(unittest.TestCase):
         self.assertTrue(status["success"] and status["available"])
         self.assertEqual(status["state"], "ok")
         self.assertTrue(status["methods"]["pix"]["enabled"])
+        # Mesh #254: QR Code de valor livre, gerado da chave e do beneficiário validados.
+        qr = status["methods"]["pix"].pop("qr")
+        self.assertEqual(qr, pix.qr_rows(pix.build_payload(TEST_PIX_KEY, "TESTE NAO USAR", "BRASILIA", None)))
+        self.assertTrue(len(qr) >= 21 and all(len(row) == len(qr) and set(row) <= {"0", "1"} for row in qr))
         self.assertEqual(status["methods"]["pix"], {
             "enabled": True, "key": TEST_PIX_KEY, "merchant_name": "TESTE NAO USAR", "merchant_city": "BRASILIA", "currency": "BRL",
             "amounts": ["10.00", "25.00", "50.00", "100.00"], "min_amount": "1.00", "max_amount": "10000.00"})
         self.assertEqual(status["methods"]["github_sponsors"], {"enabled": True, "url": "https://github.com/sponsors/alexpmr"})
         self.assertEqual(status["methods"]["buy_me_a_coffee"], {"enabled": False})
         self.assertEqual(status["site"], "https://www.pt2vhf.com")
+
+    def test_qr_failure_keeps_the_key_available(self):
+        # Mesh #254: sem QR Code a tela ainda mostra a chave; a falha não derruba o apoio.
+        self.server.publish(self.key, document())
+        with mock.patch.object(pix, "qr_rows", side_effect=RuntimeError("sem gerador")):
+            status = self.service().status()
+        self.assertTrue(status["available"])
+        self.assertEqual(status["methods"]["pix"]["qr"], [])
+        self.assertEqual(status["methods"]["pix"]["key"], TEST_PIX_KEY)
 
     def test_without_trusted_keys_nothing_is_fetched(self):
         # Sem nenhuma chave confiável, nada é buscado e nada é habilitado.
@@ -595,7 +608,7 @@ class Service(unittest.TestCase):
         self.assertEqual(service.status()["state"], "ok")
 
     def test_pix_key_only_from_validated_configuration(self):
-        # v0.7.1: a tela mostra só a chave Pix e o beneficiário; não há gerador de código nem QR.
+        # A tela mostra o QR de valor livre e a chave; não há geração de Pix com valor (sem formulário).
         self.server.publish(self.key, document())
         service = self.service()
         pix_status = service.status()["methods"]["pix"]

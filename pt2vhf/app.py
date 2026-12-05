@@ -320,7 +320,7 @@ def selftest() -> int:
         from pathlib import Path as _Path
         from cryptography.hazmat.primitives import serialization as _ser
         from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
-        from .support import crypto as _crypto, trust as _trust
+        from .support import crypto as _crypto, pix as _pix, trust as _trust
         for _kid, _pub in _trust.TRUSTED_KEYS.items():
             Ed25519PublicKey.from_public_bytes(_crypto.decode_public_key(_pub))
             assert _crypto.key_id(_crypto.decode_public_key(_pub)) == _kid
@@ -336,8 +336,10 @@ def selftest() -> int:
             pass
         _mark = _Path(__file__).resolve().parent / "assets" / "support" / "pix-mark.png"
         _mark_ok = _hashlib.sha256(_mark.read_bytes()).hexdigest().startswith("6caf53ff67ba4669")
-        check("Apoie o projeto: Ed25519, chave embutida e marca Pix (sem rede)",
-              bool(_trust.TRUSTED_KEYS) and _good and _mark_ok)
+        _brcode = _pix.build_payload("123e4567-e12b-12d1-a456-426655440000", "Fulano de Tal", "BRASILIA")
+        _qr = _pix.qr_rows(_brcode)
+        check("Apoie o projeto: Ed25519, chave embutida, marca Pix, BR Code e QR local (sem rede)",
+              bool(_trust.TRUSTED_KEYS) and _good and _mark_ok and _brcode.endswith("63041D3D") and len(_qr) >= 21)
     except Exception as ex:  # noqa: BLE001
         check(f"Apoie o projeto ({type(ex).__name__}: {ex})", False)
     try:

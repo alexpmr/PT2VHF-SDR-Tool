@@ -91,6 +91,15 @@ class SupportService:
             self._expire(self._now())
             return self._config
 
+    @staticmethod
+    def _qr(method) -> list:
+        """Mesh #254: QR Code de valor livre da chave validada. Sem gerador, a tela mostra só a chave."""
+        try:
+            return pix.qr_rows(pix.build_payload(method["key"], method["merchant_name"], method["merchant_city"], None))
+        except Exception as exc:
+            LOG.info("PT2VHF Support: QR Code não gerado (%s)", type(exc).__name__)
+            return []
+
     def _snapshot(self, config, reason: str, refreshing: bool) -> dict:
         methods = {name: {"enabled": False} for name in ("pix", "buy_me_a_coffee", "github_sponsors")}
         if config:
@@ -98,7 +107,8 @@ class SupportService:
                 if not method["enabled"]:
                     continue
                 if name == "pix":
-                    methods[name] = {"enabled": True, "key": method["key"], "merchant_name": method["merchant_name"],
+                    methods[name] = {"enabled": True, "key": method["key"], "qr": self._qr(method),
+                                     "merchant_name": method["merchant_name"],
                                      "merchant_city": method["merchant_city"],
                                      "currency": pix.CURRENCY,
                                      "amounts": [pix.format_amount(a) for a in method["amounts"]],

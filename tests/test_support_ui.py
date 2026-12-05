@@ -30,7 +30,6 @@ NOW = 1_800_000_000          # 2027-01-15T08:00:00Z
 PRODUCTION_KEY_ID = "c166fd0e203c8a4c"
 PRODUCTION_KEY = "wq5Jb4iLSJ4G1O1eb8aH+rUFa2HTVQFMLYbb8PUE9GQ="
 TEST_KEY = "teste-nao-usar@example.invalid"     # chave Pix fictícia (domínio reservado .invalid)
-COPIED = "Chave Pix copiada. Cole no aplicativo do seu banco, na opção Pix."
 
 
 def _document(**pix_fields):
@@ -133,7 +132,7 @@ def test_no_verification_bypass_exists():
 
 # --- tela --------------------------------------------------------------------------------------
 
-def test_dialog_layout_matches_reference_v071(dialog_factory):
+def test_dialog_layout_matches_reference_v075(dialog_factory):
     dlg = dialog_factory()
     assert dlg.windowTitle() == "Apoie o projeto"
     assert dlg.intro_strong.text() == ("Todos os aplicativos PT2VHF são 100% gratuitos, sem publicidade, "
@@ -142,25 +141,29 @@ def test_dialog_layout_matches_reference_v071(dialog_factory):
     assert dlg.intro_detail.text() == ("Sua contribuição voluntária ajuda a manter a infraestrutura, os "
                                        "equipamentos de teste e o desenvolvimento de novas funcionalidades.")
     assert not dlg.intro_detail.font().bold()
-    # Bloco do Pix: marca, título, chave + botão, beneficiário, aviso (nesta ordem); um botão só.
+    # Bloco do Pix (Mesh v0.7.5): cartão branco com marca, QR Code e chave; depois beneficiário e aviso.
     assert not dlg.pix_box.isHidden()
-    order = [dlg.pix_mark, dlg.pix_title, dlg.key_view, dlg.beneficiary_label, dlg.warning_label]
+    order = [dlg.pix_mark, dlg.qr_view, dlg.key_view, dlg.beneficiary_label, dlg.warning_label]
     tops = [w.mapTo(dlg.pix_box, w.rect().topLeft()).y() for w in order]
-    dlg.adjustSize()
+    dlg.resize(640, 900)
+    dlg.show()
     QApplication.processEvents()
     tops = [w.mapTo(dlg.pix_box, w.rect().topLeft()).y() for w in order]
     assert tops == sorted(tops) and len(set(tops)) == len(tops)
-    assert dlg.pix_title.text() == "Chave Pix"
     assert dlg.key_view.text() == TEST_KEY and dlg.key_view.isReadOnly()
-    from PySide6.QtGui import QFont, QFontDatabase, QFontInfo
-    # letra monoespaçada: pede a fonte fixa do sistema (o runner de CI pode não ter nenhuma instalada)
-    from pt2vhf.ui.support_dialog import mono_font
-    assert dlg.key_view.font().family() == mono_font().family()
-    assert dlg.key_view.font().styleHint() == QFont.Monospace
-    if any(QFontDatabase.isFixedPitch(f) for f in QFontDatabase.families()):
-        assert QFontInfo(dlg.key_view.font()).fixedPitch()
-    assert dlg.copy_btn.text() == "Copiar chave Pix"
-    assert [b.text() for b in dlg.pix_box.findChildren(type(dlg.copy_btn))] == ["Copiar chave Pix"]
+    assert dlg.key_view.document().defaultTextOption().alignment() & Qt.AlignHCenter       # chave centralizada
+    assert "font-size: 17px" in dlg.styleSheet() and "color: #000000" in dlg.styleSheet()
+    # QR Code de valor livre: a matriz que o serviço gerou da chave e do beneficiário validados.
+    from pt2vhf.support import pix
+    assert dlg.qr_view.rows() == pix.qr_rows(pix.build_payload(TEST_KEY, "TESTE NAO USAR", "BRASILIA", None))
+    assert not dlg.qr_view.isHidden() and dlg.qr_view.accessibleName() == "QR Code Pix"
+    assert dlg.pix_card.parent() is dlg.pix_box and dlg.pix_card.maximumWidth() == 300
+    for child in (dlg.pix_mark, dlg.qr_view, dlg.key_view):
+        assert dlg.pix_card.isAncestorOf(child)
+    assert "QFrame#supportCard { background: #ffffff;" in dlg.styleSheet()
+    from PySide6.QtWidgets import QAbstractSpinBox, QLineEdit, QPushButton
+    assert not dlg.pix_box.findChildren(QPushButton)            # nenhum botão no bloco do Pix
+    assert not dlg.findChildren(QLineEdit) and not dlg.findChildren(QAbstractSpinBox)    # sem formulário
     assert dlg.beneficiary_label.text() == "Beneficiário esperado: TESTE NAO USAR — BRASILIA"
     assert dlg.warning_label.text() == WARNING and dlg.warning_label.font().bold()
     assert "border-left: 4px solid #77B6A8" in dlg.styleSheet()            # faixa Verde Pix
@@ -176,7 +179,7 @@ def test_dialog_layout_matches_reference_v071(dialog_factory):
     assert dlg.site_btn.text() == "www.pt2vhf.com"
     text = "\n".join(lbl.text() for lbl in dlg.findChildren(QLabel))
     assert "Obrigado pelo apoio! 73 de PT2VHF" in text
-    for removed in ("R$", "Gerar Pix", "Copia e Cola", "QR", "Valor livre", "Outro valor"):
+    for removed in ("R$", "Gerar Pix", "Copia e Cola", "Valor livre", "Outro valor", "Copiar chave Pix"):
         assert removed not in text, removed
 
 
@@ -189,7 +192,7 @@ def test_pix_mark_is_the_reference_image_unchanged(dialog_factory):
     assert not mark.isNull()
     assert round(mark.width() / mark.devicePixelRatio()) == 180            # 180 px (mínimo do manual: 145)
     assert round(mark.height() / mark.devicePixelRatio()) == 80             # só redução proporcional
-    assert "QLabel#supportPixMark { background: #ffffff;" in dlg.styleSheet()   # fundo branco nos dois temas
+    assert dlg.pix_card.isAncestorOf(dlg.pix_mark)               # fundo branco do cartão nos dois temas
 
 
 def test_every_label_is_plain_text(dialog_factory, tmp_path):
@@ -213,21 +216,20 @@ def test_unavailable_hides_methods_and_shows_message(dialog_factory, tmp_path):
     assert not good.warning_label.isHidden()          # o aviso acompanha a chave sempre que ela aparece
 
 
-def test_copy_uses_the_key_in_memory_not_the_field(dialog_factory):
+def test_invalid_qr_matrix_shows_only_mark_and_key(dialog_factory):
+    from pt2vhf.ui.support_dialog import valid_qr
     dlg = dialog_factory()
-    QApplication.clipboard().setText("")
-    dlg.key_view.setText("golpe@example.invalid")      # mesmo se alguém mexer no campo
-    dlg.copy_btn.click()
-    assert QApplication.clipboard().text() == TEST_KEY
-    assert dlg.key_view.text() == TEST_KEY             # a tela volta a mostrar a chave recebida
-    assert dlg.copy_feedback.text() == COPIED
+    for bad in (None, [], ["1" * 20] * 20, ["1" * 21] * 20, ["2" * 21] * 21, ["1" * 178] * 178, "101", [1] * 21):
+        assert not valid_qr(bad), repr(bad)[:40]
+        dlg._apply({"state": "ok", "methods": {"pix": {"enabled": True, "key": TEST_KEY, "qr": bad,
+                                                       "merchant_name": "A", "merchant_city": "B"}}})
+        assert dlg.qr_view.isHidden() and dlg.key_view.text() == TEST_KEY and not dlg.pix_box.isHidden()
 
 
 def test_key_is_never_hardcoded_and_never_logged(dialog_factory, caplog):
     import logging
     with caplog.at_level(logging.DEBUG):
         dlg = dialog_factory()
-        dlg.copy_btn.click()
         dlg.refresh()
     assert TEST_KEY not in caplog.text and "TESTE NAO USAR" not in caplog.text
     for source in [DIALOG_SOURCE] + list(SUPPORT_SOURCES.values()):
@@ -264,7 +266,7 @@ def test_narrow_window_has_no_horizontal_scroll(dialog_factory):
         for w in body.findChildren(QWidget) if w.isVisible() and w.minimumSizeHint().width() > 200])
     bmc, sponsors = dlg.links["buy_me_a_coffee"][0], dlg.links["github_sponsors"][0]
     assert sponsors.y() > bmc.y()             # estreita: um bloco abaixo do outro
-    assert dlg.copy_btn.y() > dlg.key_view.y()   # e o botão de copiar desce para baixo da chave
+    assert dlg.qr_view.width() <= 240 and dlg.qr_view.width() == dlg.qr_view.height()      # QR quadrado
     assert dlg.site_btn.y() > dlg.findChild(QLabel, "supportThanks").y()   # e o site, abaixo do agradecimento
     # Largura mínima do conteúdo cabe num celular de 320 px (menos margens e barra vertical), também no Windows.
     assert scroll.widget().minimumSizeHint().width() <= 280, scroll.widget().minimumSizeHint()
@@ -273,8 +275,7 @@ def test_narrow_window_has_no_horizontal_scroll(dialog_factory):
     dlg.resize(720, 700)
     QApplication.processEvents()
     assert sponsors.y() == bmc.y()
-    middle = dlg.copy_btn.geometry().center().y()
-    assert dlg.key_view.y() <= middle <= dlg.key_view.geometry().bottom()          # ao lado da chave
+    assert dlg.qr_view.width() == dlg.qr_view.height() == 240
 
 
 def test_loading_state_then_result_without_blocking(dialog_factory, tmp_path):
@@ -303,10 +304,9 @@ def test_translations_cover_every_language(dialog_factory):
     for text in TEXTS:
         assert text in WORDS, text
         assert len(WORDS[text]) == len(LANGUAGES) - 1 and all(v.strip() for v in WORDS[text]), text
-    assert WARNING in TEXTS and UNAVAILABLE in TEXTS and COPIED in TEXTS
+    assert WARNING in TEXTS and UNAVAILABLE in TEXTS
     dlg = dialog_factory(language="en")
     assert dlg.windowTitle() == "Support the project"
-    assert dlg.pix_title.text() == "Pix key" and dlg.copy_btn.text() == "Copy Pix key"
     assert dlg.warning_label.text() == ("Before confirming the Pix, check the recipient's name and details "
                                         "shown by your bank.")
     assert dlg.key_view.text() == TEST_KEY                     # dado recebido não passa pelo catálogo
@@ -393,9 +393,9 @@ def test_no_feature_depends_on_contributions():
 def test_dependencies_are_declared():
     for name in ("requirements.txt", "pyproject.toml"):
         text = (ROOT / name).read_text(encoding="utf-8")
-        assert re.search(r"cryptography>=42", text), name
+        assert re.search(r"cryptography>=42", text) and re.search(r"segno>=1\.6", text), name
     spec = (ROOT / "pt2vhf.spec").read_text(encoding="utf-8")
-    assert "pt2vhf.support" in spec and "pix-mark.png" in spec
+    assert "pt2vhf.support" in spec and "pix-mark.png" in spec and '"segno"' in spec
     assert "assets/support/pix-mark.png" in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
 
