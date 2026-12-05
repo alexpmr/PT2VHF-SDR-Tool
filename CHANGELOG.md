@@ -1,5 +1,15 @@
 # Changelog
 
+## [Não lançado] — protótipo ISM 315/433/868/915 MHz (rtl_433) e alerta de jammer
+### Decodificação ISM (estilo BlueWatch 2.0, somente recepção)
+- Nova aba **Decodificação → ISM 433/868 · rtl_433**: sensores meteorológicos, TPMS, campainhas, controles e medidores Wireless M-Bus decodificados pelo **rtl_433 25.12** (GPL-2.0-or-later) embarcado, alimentado pelo IQ do mesmo SDR via rtl_tcp local (127.0.0.1), como o AIS. Um modo por vez, sem 2º dongle.
+- Faixas: 433,92 MHz, 315 MHz, 868,3 MHz, 868,95 MHz (wM-Bus T/C) e 915 MHz. Em 868 MHz o SDR é reaberto a 2,4 MS/s se estiver abaixo de 2 MS/s.
+- Tabela por dispositivo (modelo, ID, canal, leitura resumida, contagem, RSSI/SNR); quem aparece depois dos 2 primeiros minutos é marcado como **novo**. Exportação CSV só por ação do usuário.
+- **Alerta de possível jammer**: o piso de ruído da faixa (percentil 20 da potência em janelas de 10 ms) é aprendido nos primeiros 30 s; acima do normal pelo limiar configurável (padrão 12 dB) por 5 s, aparece o alerta; volta com histerese. Use ganho fixo (sem AGC).
+- O rtl_433 roda sem shell, sem saídas de rede (só `-F json` no stdout) e ignorando `rtl_433.conf` do usuário.
+### Pendências
+- Homologação com RF real (sensores, TPMS, wM-Bus e um jammer em ambiente controlado). Testado com IQ sintético e com gravações reais do projeto rtl_433_tests reproduzidas pelo pipeline.
+
 ## [1.0.11] — 2026-12-01 — rádio físico por CAT e áudio do computador
 ### CAT bidirecional
 - Nova aba **CAT · Rádio** (antiga "CAT · Hamlib"): sincronização contínua de frequência e, opcionalmente, modo com um rádio físico. Mexeu no dial do rádio, o SDR acompanha; sintonizou no SDR, o rádio acompanha. Direções: bidirecional, só rádio → SDR ou só SDR → rádio. Leitura a cada 0,5 s; se o rádio e o SDR mudarem juntos, vale o rádio.
