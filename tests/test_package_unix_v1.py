@@ -102,3 +102,10 @@ def test_packaging_fails_closed_without_bundled_decoders(tmp_path):
     ism.write_text("#!/bin/sh\n", encoding="utf-8")
     ism.chmod(0o755)
     assert len(pkg.assert_decoders(tmp_path / "app")) == 4
+
+
+def test_unix_spec_bundles_support_assets_like_windows():
+    spec = (Path(__file__).resolve().parents[1] / "packaging" / "pt2vhf_unix.spec").read_text(encoding="utf-8")
+    assert "pt2vhf/assets/support/pix-mark.png" in spec
+    assert 'collect_submodules("pt2vhf.support")' in spec
+    assert '"rtl_433"' in spec
