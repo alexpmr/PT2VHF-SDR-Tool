@@ -36,7 +36,7 @@ from .traffic_panel import SourceTab
 from .sonde_decoder_panel import SondeDecoderPanel
 from .acars_panel import AcarsPanel
 from .ism_panel import IsmPanel
-from ..i18n import LANGUAGES, apply_language, flag_icon, translate
+from ..i18n import LANGUAGES, apply_language, flag_icon, install as install_i18n, no_translate, source_text, tr, translate
 from .rigctl_panel import RigCtlPanel
 from .collapsible import make_children_collapsible
 from .heart import heart_icon
@@ -155,6 +155,7 @@ class MainWindow(QMainWindow):
         self._neighbor_hops = 0
         self.scan = None
 
+        install_i18n()
         self._build_ui()
         self._wire()
         if self.audio_panel.neural.isChecked():
@@ -270,7 +271,7 @@ class MainWindow(QMainWindow):
         cl.addWidget(self.analog_panel)
         # Janela flutuante não modal sobre o receptor: apenas as palavras reconhecidas.
         self.receiver_left = left
-        self.caption_popup = QLabel("", left)
+        self.caption_popup = no_translate(QLabel("", left))
         self.caption_popup.setObjectName("captionPopup")
         self.caption_popup.setAlignment(Qt.AlignCenter)
         self.caption_popup.setWordWrap(True)
@@ -401,7 +402,7 @@ class MainWindow(QMainWindow):
         self.pres_btn.clicked.connect(lambda: self.set_presentation(not self._presenting))
         h.addWidget(self.pres_btn)
         self.language_combo = QComboBox()
-        self.language_combo.setToolTip("Idioma da interface (tradução parcial por catálogo)")
+        self.language_combo.setToolTip("Idioma da interface")
         self.language_combo.setMaximumWidth(180)
         for code, label, country in LANGUAGES:
             self.language_combo.addItem(flag_icon(country), label, code)
@@ -520,7 +521,7 @@ class MainWindow(QMainWindow):
             w = row.widgetForAction(a)
             level = lv.get(w, 0)
             if isinstance(w, QLabel):
-                level = {"Piso": 1, "Teto": 1, "Média": 2}.get(w.text(), 0)
+                level = {"Piso": 1, "Teto": 1, "Média": 2}.get(source_text(w), 0)
             self._tb_levels.append((a, level))
         return row
 
@@ -661,7 +662,7 @@ class MainWindow(QMainWindow):
             self._support_dialog.deleteLater()
             self._support_dialog = None
         self.statusBar().showMessage(
-            "Idioma alterado. Partes ainda não traduzidas mantêm o português.", 7000)
+            "Idioma alterado.", 7000)
 
     # ================================================================== ligações
     def _wire(self):
@@ -768,7 +769,7 @@ class MainWindow(QMainWindow):
         self.ism_panel.stopRequested.connect(self._stop_live)
 
         self.fft.currentIndexChanged.connect(lambda _: self._set_engine("fft_size", self.fft.currentData()))
-        self.cmap.currentTextChanged.connect(lambda n: (self.wf.set_colormap(n), self.cfg.__setitem__("wf_colormap", n)))
+        self.cmap.currentTextChanged.connect(lambda _n: (lambda n: (self.wf.set_colormap(n), self.cfg.__setitem__("wf_colormap", n)))(self.cmap.currentText()))
         self.wf_min.valueChanged.connect(self._levels)
         self.wf_max.valueChanged.connect(self._levels)
         self.wf_auto.toggled.connect(self._auto_levels_toggled)
@@ -780,8 +781,8 @@ class MainWindow(QMainWindow):
         self.speed.currentIndexChanged.connect(lambda _: self._set_engine("wf_speed", self.speed.currentData()))
         self.avg.valueChanged.connect(lambda v: (setattr(self.wf, "avg_alpha", v / 100), self.cfg.__setitem__("spectrum_avg", v / 100)))
         self.peak.toggled.connect(lambda v: (setattr(self.wf, "peak_hold", v), self.wf.clear_peak()))
-        self.level_combo.currentTextChanged.connect(self.apply_level)
-        self.lcd_theme.currentTextChanged.connect(lambda n: (self.lcd.set_theme(n), self.cfg.__setitem__("lcd_theme", n)))
+        self.level_combo.currentTextChanged.connect(lambda _n: self.apply_level(self.level_combo.currentText()))
+        self.lcd_theme.currentTextChanged.connect(lambda _n: (lambda n: (self.lcd.set_theme(n), self.cfg.__setitem__("lcd_theme", n)))(self.lcd_theme.currentText()))
 
         ab = self.assist
         ab.autotuneRequested.connect(lambda: self._assist_autotune(manual=True))
@@ -2819,7 +2820,7 @@ class MainWindow(QMainWindow):
             combo.setCurrentText(name)
             combo.blockSignals(False)
         for act in getattr(self, "_level_actions", []):
-            act.setChecked(act.text() == name)
+            act.setChecked(source_text(act) == name)
         page_lvl = {"scan": 1, "decode": 1, "tools": 0, "extras": 2}
         for key, page in self.pages.items():
             vis = lvl >= page_lvl.get(key, 0)
@@ -2833,7 +2834,7 @@ class MainWindow(QMainWindow):
         from PySide6.QtWidgets import QFormLayout, QGroupBox
         for panel in (self.rx_panel, self.mode_panel, self.audio_panel):
             for g in panel.findChildren(QGroupBox):
-                need = group_lvl.get(g.title())
+                need = group_lvl.get(source_text(g))
                 if need is not None:
                     g.setVisible(lvl >= need)
         rp, mp = self.rx_panel, self.mode_panel

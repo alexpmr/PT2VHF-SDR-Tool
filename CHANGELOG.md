@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.15] — 2026-12-07 — tradução completa da interface
+### Idiomas
+- A interface agora aparece inteira no idioma escolhido (English, Español, Français, Deutsch, Italiano e 中文), sem mistura com português: menus, painéis, Configurações, Display, Receptor, Áudio/DSP, scanner, memórias, decodificadores (APRS/DTMF/CTCSS, ACARS, ISM, ADS-B, AIS, sondas, RS41), CAT, transcrição, Apoie o projeto, barra de status, diálogos e mensagens de erro. Cerca de 810 frases novas.
+- Textos que mudam durante o uso (status, contadores, avisos) e janelas abertas depois da troca de idioma também são traduzidos. O LCD (faixa, teclado e entrada direta) e o medidor analógico seguem o idioma.
+- As opções das listas aparecem traduzidas, mas a configuração salva continua igual: trocar de idioma não altera ajustes.
+- Continuam em português: nomes e notas dos pacotes de memórias e presets, painel web e mapa, e textos do autoteste.
+### Pendências
+- Conferência visual no Windows e com SDR real. Testado com Qt offscreen (Linux) e `tests/test_v1015_i18n_complete.py`.
+
 ## [1.0.14] — 2026-12-07 — arrastar o waterfall mantém a sintonia
 ### Espectro / waterfall
 - Arrastar o espectro ou o waterfall para os lados agora só desloca a vista e o centro do receptor; a frequência sintonizada (VFO) não muda mais. A sintonia muda apenas com clique no espectro/waterfall, arrasto do passband, roda com Ctrl ou teclado.

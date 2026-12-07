@@ -16,6 +16,8 @@ from PySide6.QtGui import (QColor, QFont, QLinearGradient, QPainter, QPainterPat
                            QPolygonF, QTransform)
 from PySide6.QtWidgets import QSizePolicy, QWidget
 
+from ..i18n import tr
+
 THEMES = {
     # fundo topo, fundo base, segmento aceso, segmento "fantasma", texto secundário
     "Âmbar": ("#f6b54a", "#d9820f", "#1c1204", "#e0a043", "#3b2405"),
@@ -291,7 +293,7 @@ class LCDDisplay(QWidget):
         mono.setPixelSize(11)
         p.setFont(mono)
         p.setPen(sub)
-        lines = [self.mem_label or "MEM --", self.band_label or "",
+        lines = [self.mem_label or "MEM --", tr(self.band_label or ""),
                  self.ctcss_text or "",
                  f"{self.s_text} {self.signal_dbm:6.1f} dBm" if self.signal_valid else "S--  -- dBm",
                  time.strftime("%H:%M:%S") + " UTC"]
@@ -310,7 +312,7 @@ class LCDDisplay(QWidget):
             mono.setPixelSize(int(H * 0.08))
             p.setFont(mono)
             p.drawText(QRectF(x0, fy - H * 0.01, 300, H * 0.08), Qt.AlignLeft,
-                       "ENTRADA DIRETA (MHz) — Enter confirma, Esc cancela")
+                       tr("ENTRADA DIRETA (MHz) — Enter confirma, Esc cancela"))
         p.end()
 
     def _draw_keys(self, p: QPainter, r: QRectF, on, ghost, bg):
@@ -335,7 +337,7 @@ class LCDDisplay(QWidget):
             else:
                 p.setBrush(Qt.NoBrush)
                 p.drawRoundedRect(box, 4, 4)
-            p.drawText(box, Qt.AlignCenter, k)
+            p.drawText(box, Qt.AlignCenter, tr(k))
             self._key_rects.append((box, k))
             x += unit * w + gap
 
