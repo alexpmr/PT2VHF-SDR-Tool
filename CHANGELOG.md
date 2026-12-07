@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.14] — 2026-12-07 — arrastar o waterfall mantém a sintonia
+### Espectro / waterfall
+- Arrastar o espectro ou o waterfall para os lados agora só desloca a vista e o centro do receptor; a frequência sintonizada (VFO) não muda mais. A sintonia muda apenas com clique no espectro/waterfall, arrasto do passband, roda com Ctrl ou teclado.
+- Se o arrasto for longe demais, o centro do receptor para quando o VFO chega à borda da faixa amostrada, para o áudio não se perder.
+### Pendências
+- Homologação com SDR real. Testado com Qt offscreen (Linux) e teste de regressão `tests/test_waterfall_pan_keeps_tuning.py`.
+
 ## [1.0.13] — 2026-12-07 — painel lateral encolhível e coração vermelho
 ### Interface
 - Todos os blocos do painel lateral (**Volume / Squelch**, **AGC / Ruído**, **Equalizador**, **Saída / Gravação** e **Voltar no tempo**) podem ser encolhidos e expandidos com um clique no título ou na seta ▾/▸ à direita. O estado de cada bloco é lembrado entre execuções (`collapsed_panels` na configuração).

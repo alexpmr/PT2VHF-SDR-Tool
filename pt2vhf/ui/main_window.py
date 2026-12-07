@@ -110,6 +110,19 @@ QToolBar#wfToolbar { background: transparent; border: 0; spacing: 6px; }
 """
 
 
+
+def pan_center_keeping_vfo(center: float, vfo: float, fs: float, bandwidth: float) -> float:
+    """Centro pedido pelo arrasto, limitado para manter o VFO dentro da faixa.
+
+    Usa margem menor que a do ``Engine._retune`` (0.9) para que o engine não
+    recentralize no VFO logo depois do arrasto.
+    """
+    if fs <= 0:
+        return center
+    margin = max(0.0, fs / 2 * 0.85 - abs(bandwidth) / 2)
+    return min(max(float(center), vfo - margin), vfo + margin)
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -2170,16 +2183,25 @@ class MainWindow(QMainWindow):
             self.auto_mode = was
 
     def _pan_to(self, center: float):
-        """Arraste do waterfall: o receptor passa a cobrir a região visível (o VFO anda junto)."""
+        """Arraste do waterfall: só desloca o centro do receptor; a sintonia fica.
+
+        O VFO nunca muda por arrasto (só por clique). O novo centro é limitado
+        para que o VFO continue dentro da faixa amostrada; senão o engine
+        recentralizaria no VFO e desfaria o arrasto.
+        """
         eng = self.engine
-        if not eng.running or eng.hold_center or not eng.source.tunable:
+        src = eng.source
+        if not eng.running or eng.hold_center or src is None or not src.tunable:
             return
-        problem = eng.source.check_freq(center)
+        if getattr(src, "follows_vfo", False):
+            return
+        center = pan_center_keeping_vfo(center, eng.vfo, eng.sample_rate,
+                                        getattr(eng.rx, "bandwidth", 0.0) or 0.0)
+        if abs(center - src.center_freq) < 1.0:
+            return
+        problem = src.check_freq(center)
         if problem:
             self.statusBar().showMessage(problem, 8000)
-            return
-        delta = center - eng.source.center_freq
-        if self.tune(eng.vfo + delta) is False:
             return
         eng.set_center(center)
         self.statusBar().showMessage(f"Waterfall: região {center / 1e6:.3f} MHz", 3000)
