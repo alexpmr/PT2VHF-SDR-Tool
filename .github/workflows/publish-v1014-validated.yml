@@ -1,0 +1,83 @@
+name: Publish PT2VHF SDR Tool v1.0.14 waterfall drag keeps tuning
+on:
+  push:
+    branches: [release/publish-v1.0.14-20261207]
+    paths:
+      - .github/workflows/publish-v1014-validated.yml
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: pt2vhf-sdr-publish-v1014
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_RUN_ID: "47853188459"
+      SOURCE_SHA: "4a425c78864c0c17803cb7da7403beb9bd602195"
+      VERSION: "1.0.14"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Await successful exact SHA candidate CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          for attempt in $(seq 1 40); do
+            status="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.status')"
+            conclusion="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.conclusion // ""')"
+            actual="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.head_sha')"
+            test "$actual" = "$SOURCE_SHA"
+            if [ "$status" = "completed" ]; then
+              test "$conclusion" = "success" || { echo "::error::CI ended: $conclusion"; exit 1; }
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::CI completion timeout"
+          exit 1
+      - name: Verify exact tested build and binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          actual="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.head_sha')"
+          result="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.conclusion')"
+          test "$actual" = "$SOURCE_SHA"
+          test "$result" = "success"
+          gh run download "$SOURCE_RUN_ID" --repo "$repo" \
+            --name "PT2VHF-SDR-Tool-$VERSION-windows" --dir release
+          for flavor in Setup Portable; do
+            test -s "release/PT2VHF-SDR-Tool-v$VERSION-Win11-x64-$flavor.exe"
+          done
+          test -s "release/SHA256SUMS.txt"
+          cd release
+          sed '1s/^\xef\xbb\xbf//' SHA256SUMS.txt | tr -d '\r' | \
+            awk 'NF == 3 {print $1 "  " $3}' | sha256sum --check --strict
+          test "$(awk 'NF == 3 {n++} END {print n}' SHA256SUMS.txt)" -eq 2
+      - name: Publish verified v1.0.14 release after all Windows/Linux CI gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          if gh api "repos/$repo/releases/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Release v$VERSION already exists; refusing to overwrite"
+            exit 1
+          fi
+          gh release create "v$VERSION" release/*.exe release/SHA256SUMS.txt \
+            --repo "$repo" --target "$SOURCE_SHA" \
+            --title "PT2VHF SDR Tool v$VERSION — Windows x64" \
+            --notes "v$VERSION — Dragging the waterfall keeps the tuning. Dragging the spectrum or waterfall sideways now only moves the view and the receiver center; the tuned frequency stays put and only changes when you click. A long drag stops when the tuned frequency reaches the edge of the sampled band, so audio is not lost. Qt/Linux suite and Windows suite, packaged Setup/Portable selftests, silent Setup installation and OTA smoke passed on exact CI run $SOURCE_RUN_ID / SHA $SOURCE_SHA. Visual check on the maintainer's machines and real-RF homologation remain pending, as in v1.0.12 (Windows close crash, end-to-end OTA, RS41, ADS-B, AIS, ACARS, ISM and the V4L HF path). See CHANGELOG.md."
+          tag_sha="$(gh api "repos/$repo/git/ref/tags/v$VERSION" --jq '.object.sha')"
+          test "$tag_sha" = "$SOURCE_SHA"
+          gh api "repos/$repo/releases/tags/v$VERSION" > /tmp/release.json
+          jq -e --arg v "$VERSION" '
+            .draft == false and .prerelease == false and
+            ([.assets[].name] | index("SHA256SUMS.txt") != null) and
+            ([.assets[].name] | index("PT2VHF-SDR-Tool-v"+$v+"-Win11-x64-Setup.exe") != null) and
+            ([.assets[].name] | index("PT2VHF-SDR-Tool-v"+$v+"-Win11-x64-Portable.exe") != null)
+          ' /tmp/release.json
+          echo "PT2VHF_SDR_V1014_PUBLISHED=$tag_sha"
