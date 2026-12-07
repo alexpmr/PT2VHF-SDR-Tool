@@ -160,7 +160,7 @@ class SettingsPanel(QWidget):
         self.call.editingFinished.connect(lambda: self.changed.emit("my_callsign", self.call.text().strip().upper()))
         self.locator.editingFinished.connect(lambda: self.changed.emit("my_locator", self.locator.text().strip()))
         self.rec_dir.editingFinished.connect(lambda: self.changed.emit("recordings_dir", self.rec_dir.text().strip()))
-        self.level.currentTextChanged.connect(lambda v: self.changed.emit("ui_level", v))
+        self.level.currentTextChanged.connect(lambda _v: self.changed.emit("ui_level", self.level.currentText()))
         self.auto_tune.toggled.connect(lambda v: self.changed.emit("auto_tune", v))
         self.smeter.valueChanged.connect(lambda v: self.changed.emit("s_meter_cal", float(v)))
         self.check_updates.toggled.connect(lambda v: self.changed.emit("check_updates", v))

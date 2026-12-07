@@ -65,7 +65,7 @@ class DisplaySettings(QWidget):
             tile.selected.connect(self.theme_combo.setCurrentText)
             grid.addWidget(tile, idx // 2, idx % 2, alignment=Qt.AlignLeft)
             self.tiles[name] = tile
-        self.theme_combo.currentTextChanged.connect(self.select_theme)
+        self.theme_combo.currentTextChanged.connect(lambda _n: self.select_theme(self.theme_combo.currentText()))
         self.select_theme(self.theme_combo.currentText())
         main.addWidget(themes)
 
