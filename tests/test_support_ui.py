@@ -333,14 +333,16 @@ def test_window_never_consults_support_by_itself(window):
 
 
 def test_button_in_header_help_and_about(window, monkeypatch, tmp_path):
-    assert window.support_btn.text() == "♥ Apoie o projeto"
+    assert window.support_btn.text() == "Apoie o projeto"
+    assert not window.support_btn.icon().isNull()                 # coração vermelho como ícone
     assert window.support_btn.toolTip() == ("Apoie o projeto: contribuição voluntária. "
                                             "O aplicativo é e continuará gratuito.")
     assert window.support_btn.parent() is window.version_btn.parent()
     help_menu = next(a.menu() for a in window.menuBar().actions() if a.text().replace("&", "") in ("Ajuda", "Help"))
-    assert "♥ Apoie o projeto…" in [a.text() for a in help_menu.actions()]
+    support_action = next(a for a in help_menu.actions() if a.text() == "Apoie o projeto…")
+    assert not support_action.icon().isNull()
     about = window._about_box()
-    assert any(b.text() == "♥ Apoie o projeto" for b in about.buttons())
+    assert any(b.text() == "Apoie o projeto" and not b.icon().isNull() for b in about.buttons())
     about.deleteLater()
     calls = []
     monkeypatch.setattr(window, "_support_service_factory",

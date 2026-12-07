@@ -38,6 +38,8 @@ from .acars_panel import AcarsPanel
 from .ism_panel import IsmPanel
 from ..i18n import LANGUAGES, apply_language, flag_icon, translate
 from .rigctl_panel import RigCtlPanel
+from .collapsible import make_children_collapsible
+from .heart import heart_icon
 from .live_captions_panel import LiveCaptionsPanel
 from .analog import AnalogPanel
 from .panels import AudioPanel, DecoderPanel, MemoryPanel, ModePanel, ReceiverPanel
@@ -56,6 +58,8 @@ STYLE = """
 QMainWindow, QWidget { background: #161a20; color: #d8dee6; font-size: 12px; }
 QGroupBox { border: 1px solid #2e3742; border-radius: 6px; margin-top: 10px; padding-top: 6px; }
 QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; color: #f0b44a; }
+QToolButton#collapseButton { color: #f0b44a; border: none; padding: 0; font-weight: bold; }
+QToolButton#collapseButton:hover { color: #ffd27a; }
 QPushButton { background: #252d37; border: 1px solid #39444f; border-radius: 4px; padding: 4px 8px; }
 QPushButton:hover { background: #2f3945; }
 QPushButton:checked { background: #c9871e; color: #120c02; border-color: #f0b44a; font-weight: bold; }
@@ -211,6 +215,8 @@ class MainWindow(QMainWindow):
         self.mode_panel.layout().insertWidget(self.mode_panel.layout().count() - 1, self.assist)
         self.tshift = TimeShiftBox(self.cfg.get("timeshift_s", 20))
         self.audio_panel.layout().insertWidget(self.audio_panel.layout().count() - 1, self.tshift)
+        # Todos os blocos do painel lateral podem ser encolhidos/expandidos (estado salvo na config).
+        self.side_collapsers = make_children_collapsible(self.audio_panel, self.cfg)
         self.extras_panel = ExtrasPanel()
         self.settings_panel = SettingsPanel(self.cfg, LEVELS, list(THEMES))
         self.web = None
@@ -361,7 +367,8 @@ class MainWindow(QMainWindow):
         # PT2VHF Support: só consulta o site quando o usuário abre a tela (nada na inicialização).
         self._support_service = None
         self._support_dialog = None
-        self.support_btn = QPushButton("♥ Apoie o projeto")
+        self.support_btn = QPushButton("Apoie o projeto")
+        self.support_btn.setIcon(heart_icon())          # coração vermelho (ícone; o texto segue o tema)
         self.support_btn.setObjectName("supportButton")
         self.support_btn.setToolTip("Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.")
         self.support_btn.clicked.connect(self.open_support)
@@ -568,7 +575,7 @@ class MainWindow(QMainWindow):
         a.triggered.connect(self._show_shortcuts)
         h.addAction(a)
         h.addSeparator()
-        a = QAction("♥ Apoie o projeto…", self)
+        a = QAction(heart_icon(), "Apoie o projeto…", self)
         a.triggered.connect(self.open_support)
         h.addAction(a)
         a = QAction("Sobre", self)
@@ -584,7 +591,8 @@ class MainWindow(QMainWindow):
                     "Downloads e atualizações oficiais somente em "
                     "<a href='https://www.pt2vhf.com/sdr'>www.pt2vhf.com</a>.")
         lang = self.cfg.get("language", "pt")
-        box._support_button = box.addButton(translate("♥ Apoie o projeto", lang), QMessageBox.ActionRole)
+        box._support_button = box.addButton(translate("Apoie o projeto", lang), QMessageBox.ActionRole)
+        box._support_button.setIcon(heart_icon())
         box.addButton(QMessageBox.Ok)
         return box
 
