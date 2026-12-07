@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.13] — 2026-12-07 — painel lateral encolhível e coração vermelho
+### Interface
+- Todos os blocos do painel lateral (**Volume / Squelch**, **AGC / Ruído**, **Equalizador**, **Saída / Gravação** e **Voltar no tempo**) podem ser encolhidos e expandidos com um clique no título ou na seta ▾/▸ à direita. O estado de cada bloco é lembrado entre execuções (`collapsed_panels` na configuração).
+- Encolher só oculta o conteúdo: níveis de interface, tradução e controles ocultos por outras opções continuam como antes.
+- O coração do botão **Apoie o projeto** (cabeçalho, menu Ajuda e janela Sobre) agora é vermelho, desenhado como ícone; o texto do botão segue a cor do tema.
+### Pendências
+- Conferência visual no Windows/Linux/macOS e com as escalas de tela do usuário. Testado com Qt offscreen (Linux).
+
 ## [1.0.12] — 2026-12-05 — Apoie o projeto e dispositivos ISM 433/868 MHz
 ### Apoie o projeto (PT2VHF Support)
 - Novo botão **♥ Apoie o projeto** no cabeçalho, em **Ajuda** e na janela **Sobre**. Abre a tela de contribuição voluntária por **Pix**, **Buy Me a Coffee** e **GitHub Sponsors**. O programa continua 100% gratuito, sem publicidade, sem assinatura obrigatória e sem diferença de funções entre quem contribui e quem não contribui.

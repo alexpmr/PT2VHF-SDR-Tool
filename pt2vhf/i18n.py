@@ -83,6 +83,7 @@ WORDS = {
     # PT2VHF Support (tela Apoie o projeto, desenho do Mesh Analyzer v0.7.1). EN/ES iguais aos da referência.
     "Apoie o projeto": ("Support the project", "Apoya el proyecto", "Soutenir le projet", "Projekt unterstützen", "Sostieni il progetto", "支持本项目"),
     "♥ Apoie o projeto": ("♥ Support the project", "♥ Apoya el proyecto", "♥ Soutenir le projet", "♥ Projekt unterstützen", "♥ Sostieni il progetto", "♥ 支持本项目"),
+    "Apoie o projeto…": ("Support the project…", "Apoya el proyecto…", "Soutenir le projet…", "Projekt unterstützen…", "Sostieni il progetto…", "支持本项目…"),
     "♥ Apoie o projeto…": ("♥ Support the project…", "♥ Apoya el proyecto…", "♥ Soutenir le projet…", "♥ Projekt unterstützen…", "♥ Sostieni il progetto…", "♥ 支持本项目…"),
     "Apoie o projeto: contribuição voluntária. O aplicativo é e continuará gratuito.": (
         "Support the project: voluntary contribution. The app is and will remain free.",
