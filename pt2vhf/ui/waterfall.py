@@ -2,7 +2,7 @@
 
 Inspirado no KiwiSDR/SDR#/SDR++:
   - clique: sintoniza (arredonda ao passo)    - arrastar o passband: sintoniza
-  - arrastar bordas do passband: largura       - roda do mouse: zoom; arrastar com botão direito/meio: pan
+  - arrastar bordas do passband: largura       - roda do mouse: zoom; arrastar: desloca a vista sem mudar a sintonia
   - duplo clique no waterfall: sintoniza e centraliza mantendo zoom
   - duplo clique no espectro: zoom total        - marcadores de memórias e plano de bandas
 """
