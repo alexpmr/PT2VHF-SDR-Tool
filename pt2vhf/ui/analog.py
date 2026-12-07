@@ -8,6 +8,8 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import Qt
+
+from ..i18n import tr
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
@@ -98,7 +100,7 @@ class NeedleMeter(QWidget):
             p.drawText(round(tx - 14), round(ty - 7), 28, 15, Qt.AlignCenter, label)
         p.setPen(QPen(ink, 1))
         title = "S-METER  ·  dBm" if self.kind == "S" else "VU  ·  áudio (dBFS)"
-        p.drawText(0, 6, int(w), 16, Qt.AlignCenter, title)
+        p.drawText(0, 6, int(w), 16, Qt.AlignCenter, tr(title))
         angle = 155.0 - self._norm(self.display_value) * 130.0
         x, y = self._pt(cx, cy, radius * 0.78, angle)
         p.setPen(QPen(red, 2.4))

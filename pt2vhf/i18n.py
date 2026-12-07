@@ -6,9 +6,15 @@ em português. Qualquer termo ausente mantém o texto original, sem tradutor onl
 """
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, Qt
+import re
+
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap, QPolygon
-from PySide6.QtWidgets import QAbstractButton, QGroupBox, QLabel, QTabWidget
+from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QDoubleSpinBox, QFileDialog,
+                               QGroupBox, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox,
+                               QPlainTextEdit, QSpinBox, QStatusBar, QTableWidget, QTabWidget,
+                               QTreeWidget,
+                               QTextEdit, QWidget)
 
 LANGUAGES = (
     ("pt", "Português (Brasil)", "BR"),
@@ -66,7 +72,7 @@ WORDS = {
     "Abrir interface web": ("Open web interface", "Abrir interfaz web", "Ouvrir l'interface web", "Weboberfläche öffnen", "Apri interfaccia web", "打开网页界面"),
     "Copiar endereço": ("Copy address", "Copiar dirección", "Copier l'adresse", "Adresse kopieren", "Copia indirizzo", "复制地址"),
     "Interface web desativada": ("Web interface disabled", "Interfaz web desactivada", "Interface web désactivée", "Weboberfläche deaktiviert", "Interfaccia web disattivata", "网页界面已禁用"),
-    "Atualizar agora": ("Refresh now", "Actualizar ahora", "Actualiser", "Jetzt aktualisieren", "Aggiorna ora", "立即更新"),
+    "Atualizar agora": ("Update now", "Actualizar ahora", "Mettre à jour maintenant", "Jetzt aktualisieren", "Aggiorna ora", "立即更新"),
     "Exportar CSV": ("Export CSV", "Exportar CSV", "Exporter CSV", "CSV exportieren", "Esporta CSV", "导出 CSV"),
     "Ligar": ("Start", "Iniciar", "Démarrer", "Starten", "Avvia", "启动"),
     "Parar": ("Stop", "Parar", "Arrêter", "Stoppen", "Ferma", "停止"),
@@ -153,13 +159,83 @@ WORDS = {
 }
 
 
-def translate(text: str, code: str) -> str:
+from .i18n_catalog import CATALOG  # noqa: E402  (catálogo completo da interface)
+
+for _key, _vals in CATALOG.items():
+    WORDS.setdefault(_key, _vals)
+
+_LANG = "pt"
+_CACHE: dict = {}
+_PATTERNS: list = []
+
+
+def _build_patterns() -> None:
+    """Frases com {} viram expressões: o valor entra no lugar e é traduzido se estiver no catálogo."""
+    for key, vals in WORDS.items():
+        if "{}" not in key:
+            continue
+        chunks = key.split("{}")
+        rx = re.compile("^" + "(.+?)".join(re.escape(c) for c in chunks) + "$", re.S)
+        anchor = max(chunks, key=len)
+        _PATTERNS.append((len("".join(chunks)), anchor, rx, vals))
+    _PATTERNS.sort(key=lambda item: -item[0])
+
+
+_build_patterns()
+
+
+def current_language() -> str:
+    return _LANG
+
+
+def set_language(code: str) -> None:
+    global _LANG
+    _LANG = code if code in LANG_INDEX else "pt"
+
+
+def _lookup(text: str, i: int, depth: int = 0) -> str:
+    item = WORDS.get(text)
+    if item is not None:
+        return item[i]
+    s = text.strip()
+    if s and s != text and s in WORDS:
+        return text.replace(s, WORDS[s][i], 1)
+    if depth > 3:
+        return text
+    for _n, anchor, rx, vals in _PATTERNS:
+        if anchor not in text:
+            continue
+        m = rx.match(text)
+        if m:
+            return vals[i].format(*(_lookup(g, i, depth + 1) if depth < 3 else g
+                                     for g in m.groups()))
+    if depth < 2:
+        for sep in ("\n", "<br>"):
+            if sep in text:
+                parts = text.split(sep)
+                return sep.join(_lookup(part, i, depth + 1) if part else part for part in parts)
+    return text
+
+
+def translate(text: str, code: str | None = None) -> str:
+    """Traduz um texto da interface; sem tradução no catálogo, devolve o original em português."""
+    code = _LANG if code is None else code
     if code not in LANG_INDEX:
         code = "pt"
-    if code == "pt":
+    if code == "pt" or not isinstance(text, str) or not text:
         return text
-    item = WORDS.get(text)
-    return item[LANG_INDEX[code] - 1] if item else text
+    key = (text, code)
+    hit = _CACHE.get(key)
+    if hit is None:
+        if len(_CACHE) > 8000:
+            _CACHE.clear()
+        hit = _CACHE[key] = _lookup(text, LANG_INDEX[code] - 1)
+    return hit
+
+
+def tr(text: str) -> str:
+    """Tradução no idioma atual da interface (texto montado em tempo de execução)."""
+    return translate(text, _LANG)
 
 
 def flag_icon(country: str) -> QIcon:
@@ -197,36 +273,283 @@ def flag_icon(country: str) -> QIcon:
     return QIcon(pix)
 
 
-def apply_language(root, code: str) -> None:
-    """Traduz catálogo nos controles existentes, com retorno confiável a PT-BR."""
-    for widget in (root.findChildren(QLabel) + root.findChildren(QAbstractButton) +
-                   root.findChildren(QGroupBox)):
-        if isinstance(widget, QGroupBox):
-            getter, setter, key = widget.title, widget.setTitle, "_original_group_title"
-        elif isinstance(widget, QLabel):
-            getter, setter, key = widget.text, widget.setText, "_original_label"
-        elif isinstance(widget, QAbstractButton):
-            getter, setter, key = widget.text, widget.setText, "_original_button"
-        else:
+# ---------------------------------------------------------------- aplicação nos widgets
+# Cada texto traduzido guarda o original (português) numa propriedade do objeto e o texto
+# exibido em "<propriedade>_shown". Se o programa trocar o texto depois, a diferença
+# entre o exibido e o atual mostra que há um original novo; voltar ao PT restaura tudo.
+_ROLE_ORIG = int(Qt.UserRole) + 0x5054
+_ROLE_SHOWN = _ROLE_ORIG + 1
+_ORIG: dict = {}
+
+
+def _swap(obj, prop: str, getter, setter, code: str) -> None:
+    current = getter()
+    original = obj.property(prop)
+    if original is None or current != obj.property(prop + "_shown"):
+        if code == "pt" and original is None:
+            return
+        original = current
+        obj.setProperty(prop, original)
+    shown = translate(original, code)
+    obj.setProperty(prop + "_shown", shown)
+    if shown != current:
+        setter(shown)
+
+
+def source_text(obj, prop: str | None = None) -> str:
+    """Texto original em português de um widget/ação (para lógica que compara rótulos)."""
+    if prop is None:
+        prop = ("_original_group_title" if isinstance(obj, QGroupBox) else
+                "_original_label" if isinstance(obj, QLabel) else
+                "_original_action" if isinstance(obj, QAction) else "_original_button")
+    getter = obj.title if isinstance(obj, QGroupBox) else obj.text
+    current, original = getter(), obj.property(prop)
+    if original is not None and current == obj.property(prop + "_shown"):
+        return original
+    return current
+
+
+def _combo_original(combo, i: int) -> str:
+    current = _ORIG["QComboBox.itemText"](combo, i)
+    original = combo.itemData(i, _ROLE_ORIG)
+    if original is not None and current == combo.itemData(i, _ROLE_SHOWN):
+        return original
+    return current
+
+
+def _translate_combo(combo, code: str) -> None:
+    if combo.isEditable():
+        return
+    set_item = _ORIG["QComboBox.setItemText"]
+    for i in range(combo.count()):
+        original = _combo_original(combo, i)
+        if code == "pt" and combo.itemData(i, _ROLE_ORIG) is None:
             continue
-        original = widget.property(key)
-        if original is None:
-            original = getter()
-            widget.setProperty(key, original)
-        if original in WORDS:
-            setter(translate(original, code))
-    for tabs in root.findChildren(QTabWidget):
-        for i in range(tabs.count()):
-            page = tabs.widget(i)
-            orig = page.property("_original_tab_title")
-            if orig is None:
-                orig = tabs.tabText(i)
-                page.setProperty("_original_tab_title", orig)
-            tabs.setTabText(i, translate(orig, code))
+        shown = translate(original, code)
+        combo.setItemData(i, original, _ROLE_ORIG)
+        combo.setItemData(i, shown, _ROLE_SHOWN)
+        if shown != _ORIG["QComboBox.itemText"](combo, i):
+            set_item(combo, i, shown)
+
+
+def _translate_headers(table, code: str) -> None:
+    if isinstance(table, QTreeWidget):
+        head = table.headerItem()
+        cells = [(head, c) for c in range(table.columnCount())] if head is not None else []
+    else:
+        cells = [(table.horizontalHeaderItem(c), None) for c in range(table.columnCount())]
+    for item, col in cells:
+        if item is None:
+            continue
+        args = () if col is None else (col,)
+        current = item.text(*args)
+        original = item.data(*args, _ROLE_ORIG)
+        if original is None or current != item.data(*args, _ROLE_SHOWN):
+            if code == "pt" and original is None:
+                continue
+            original = current
+            item.setData(*args, _ROLE_ORIG, original)
+        shown = translate(original, code)
+        item.setData(*args, _ROLE_SHOWN, shown)
+        if shown != current:
+            item.setText(*args, shown)
+
+
+def _translate_tabs(tabs, code: str) -> None:
+    set_tab = _ORIG["QTabWidget.setTabText"]
+    for i in range(tabs.count()):
+        page = tabs.widget(i)
+        _swap(page, "_original_tab_title", lambda: tabs.tabText(i),
+              lambda t: set_tab(tabs, i, t), code)
+        _swap(page, "_original_tab_tip", lambda: tabs.tabToolTip(i),
+              lambda t: tabs.setTabToolTip(i, t), code)
+
+
+def _translate_action(act, code: str) -> None:
+    _swap(act, "_original_action", act.text, lambda t: _ORIG["QAction.setText"](act, t), code)
+    if act.property("_original_action_tip") is not None or act.toolTip() != act.text().replace("&", ""):
+        _swap(act, "_original_action_tip", act.toolTip, lambda t: _ORIG["QAction.setToolTip"](act, t), code)
+
+
+def no_translate(widget):
+    """Marca um widget cujo texto é conteúdo (fala transcrita, dados de RF), não interface."""
+    widget.setProperty("_i18n_skip", True)
+    return widget
+
+
+def translate_widget(w, code: str | None = None) -> None:
+    """Traduz um único widget (sem descer nos filhos)."""
+    code = _LANG if code is None else code
+    if w.property("_i18n_skip"):
+        return
+    if isinstance(w, QLabel):
+        _swap(w, "_original_label", w.text, lambda t: _ORIG["QLabel.setText"](w, t), code)
+    elif isinstance(w, QAbstractButton):
+        _swap(w, "_original_button", w.text, lambda t: _ORIG["QAbstractButton.setText"](w, t), code)
+    elif isinstance(w, QGroupBox):
+        _swap(w, "_original_group_title", w.title, lambda t: _ORIG["QGroupBox.setTitle"](w, t), code)
+    elif isinstance(w, QComboBox):
+        _translate_combo(w, code)
+        _swap(w, "_original_placeholder", w.placeholderText,
+              lambda t: _ORIG["QComboBox.setPlaceholderText"](w, t), code)
+    elif isinstance(w, QTabWidget):
+        _translate_tabs(w, code)
+    elif isinstance(w, (QTableWidget, QTreeWidget)):
+        _translate_headers(w, code)
+    elif isinstance(w, QLineEdit):
+        _swap(w, "_original_placeholder", w.placeholderText, w.setPlaceholderText, code)
+    elif isinstance(w, (QTextEdit, QPlainTextEdit)):
+        _swap(w, "_original_placeholder", w.placeholderText, w.setPlaceholderText, code)
+    elif isinstance(w, (QSpinBox, QDoubleSpinBox)):
+        _swap(w, "_original_suffix", w.suffix, w.setSuffix, code)
+        _swap(w, "_original_prefix", w.prefix, w.setPrefix, code)
+        _swap(w, "_original_special", w.specialValueText, w.setSpecialValueText, code)
+    elif isinstance(w, QMenu):
+        _swap(w, "_original_menu_title", w.title, w.setTitle, code)
+        for act in w.actions():
+            _translate_action(act, code)
+    if w.toolTip():
+        _swap(w, "_original_tooltip", w.toolTip, lambda t: _ORIG["QWidget.setToolTip"](w, t), code)
+    if w.isWindow() and w.windowTitle():
+        _swap(w, "_original_window_title", w.windowTitle,
+              lambda t: _ORIG["QWidget.setWindowTitle"](w, t), code)
+
+
+def apply_language(root, code: str) -> None:
+    """Aplica o idioma a uma janela e a todos os filhos, com retorno confiável a PT-BR."""
+    if root is None:
+        return
+    install()
+    set_language(code)
+    code = _LANG
+    translate_widget(root, code)
+    for w in root.findChildren(QWidget):
+        translate_widget(w, code)
     for act in root.findChildren(QAction):
-        orig = act.property("_original_action")
-        if orig is None:
-            orig = act.text()
-            act.setProperty("_original_action", orig)
-        if orig in WORDS:
-            act.setText(translate(orig, code))
+        _translate_action(act, code)
+
+
+# ---------------------------------------------------------------- ganchos de Qt
+def _hook(cls, name: str, factory) -> None:
+    original = getattr(cls, name)
+    _ORIG[f"{cls.__name__}.{name}"] = original
+    setattr(cls, name, factory(original))
+
+
+def _set_text_hook(prop):
+    def factory(original):
+        def wrapper(self, text, *args):
+            if _LANG == "pt" or not isinstance(text, str) or self.property("_i18n_skip"):
+                return original(self, text, *args)
+            shown = translate(text)
+            self.setProperty(prop, text)
+            self.setProperty(prop + "_shown", shown)
+            return original(self, shown, *args)
+        return wrapper
+    return factory
+
+
+def _translated_args(original, *positions):
+    def wrapper(*args, **kwargs):
+        if _LANG != "pt":
+            args = list(args)
+            for p in positions:
+                if p < len(args) and isinstance(args[p], str):
+                    args[p] = translate(args[p])
+        return original(*args, **kwargs)
+    return wrapper
+
+
+def _after(fn):
+    def factory(original):
+        def wrapper(self, *args, **kwargs):
+            result = original(self, *args, **kwargs)
+            if _LANG != "pt":
+                fn(self, _LANG)
+            return result
+        return wrapper
+    return factory
+
+
+class _ShowTranslator(QObject):
+    """Traduz janelas, diálogos, menus e widgets no momento em que aparecem."""
+
+    def eventFilter(self, obj, event):  # noqa: N802 (Qt)
+        if _LANG != "pt" and event.type() == QEvent.Show and isinstance(obj, QWidget):
+            try:
+                if obj.isWindow():
+                    apply_language(obj, _LANG)
+                else:
+                    translate_widget(obj, _LANG)
+            except RuntimeError:  # widget destruído durante o evento
+                pass
+        return False
+
+
+_INSTALLED = False
+_FILTER = None
+
+
+def install(app=None) -> None:
+    """Instala os ganchos de tradução (uma vez por processo)."""
+    global _INSTALLED, _FILTER
+    if not _INSTALLED:
+        _INSTALLED = True
+        _hook(QLabel, "setText", _set_text_hook("_original_label"))
+        _hook(QAbstractButton, "setText", _set_text_hook("_original_button"))
+        _hook(QGroupBox, "setTitle", _set_text_hook("_original_group_title"))
+        _hook(QAction, "setText", _set_text_hook("_original_action"))
+        _hook(QAction, "setToolTip", _set_text_hook("_original_action_tip"))
+        _hook(QWidget, "setToolTip", _set_text_hook("_original_tooltip"))
+        _hook(QWidget, "setWindowTitle", _set_text_hook("_original_window_title"))
+        _hook(QComboBox, "setPlaceholderText", _set_text_hook("_original_placeholder"))
+        _hook(QStatusBar, "showMessage", lambda o: lambda self, text, *a: o(self, translate(text), *a))
+        _ORIG["QComboBox.itemText"] = QComboBox.itemText
+        _ORIG["QTabWidget.setTabText"] = QTabWidget.setTabText
+        for name in ("addItem", "addItems", "insertItem", "insertItems", "setItemText"):
+            _hook(QComboBox, name, _after(_translate_combo))
+        for name in ("addTab", "insertTab", "setTabText"):
+            _hook(QTabWidget, name, _after(_translate_tabs))
+        _hook(QTableWidget, "setHorizontalHeaderLabels", _after(_translate_headers))
+        _hook(QTreeWidget, "setHeaderLabels", _after(_translate_headers))
+        for name in ("getOpenFileName", "getSaveFileName", "getExistingDirectory"):
+            setattr(QFileDialog, name, staticmethod(_translated_args(getattr(QFileDialog, name), 1)))
+        _hook_combo_getters()
+    app = app or QApplication.instance()
+    if app is not None and _FILTER is None:
+        _FILTER = _ShowTranslator(app)
+        app.installEventFilter(_FILTER)
+
+
+def _hook_combo_getters() -> None:
+    """Combos exibem o texto traduzido, mas o programa continua lendo o original em português."""
+    item_text, find_text = QComboBox.itemText, QComboBox.findText
+    current_text, set_current_text = QComboBox.currentText, QComboBox.setCurrentText
+
+    def item_text_pt(self, i):
+        return item_text(self, i) if self.isEditable() else _combo_original(self, i)
+
+    def current_text_pt(self):
+        if self.isEditable() or self.currentIndex() < 0:
+            return current_text(self)
+        return _combo_original(self, self.currentIndex())
+
+    def find_text_pt(self, text, flags=Qt.MatchExactly | Qt.MatchCaseSensitive):
+        if not self.isEditable():
+            for i in range(self.count()):
+                if _combo_original(self, i) == text:
+                    return i
+        return find_text(self, text, flags)
+
+    def set_current_text_pt(self, text):
+        if not self.isEditable():
+            i = find_text_pt(self, text)
+            if i >= 0:
+                self.setCurrentIndex(i)
+                return
+        set_current_text(self, text)
+
+    QComboBox.itemText = item_text_pt
+    QComboBox.currentText = current_text_pt
+    QComboBox.findText = find_text_pt
+    QComboBox.setCurrentText = set_current_text_pt

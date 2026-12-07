@@ -212,7 +212,7 @@ class ReceiverPanel(QWidget):
         lay.addWidget(self.info)
         lay.addStretch(1)
 
-        self.source.currentTextChanged.connect(self._source_changed)
+        self.source.currentTextChanged.connect(lambda _n: self._source_changed(self.source.currentText()))
         self.audio_kind.currentIndexChanged.connect(lambda *_: self._source_changed(self.source.currentText()))
         self.refresh.clicked.connect(self.refresh_devices)
         self.rsp_diag.clicked.connect(self.show_rsp_diagnostics)
@@ -743,7 +743,7 @@ class AudioPanel(QWidget):
         self.ctcss_hp.toggled.connect(self.ctcssFilterChanged)
         self.lowpass.currentIndexChanged.connect(lambda _: self.lowpassChanged.emit(float(self.lowpass.currentData())))
         self.eq_on.toggled.connect(self._eq)
-        self.eq_preset.currentTextChanged.connect(self._preset)
+        self.eq_preset.currentTextChanged.connect(lambda _n: self._preset(self.eq_preset.currentText()))
         self.rec_audio.toggled.connect(self.recordAudio)
         self.rec_iq.toggled.connect(self.recordIQ)
         self.device.currentIndexChanged.connect(lambda _: self.deviceChanged.emit(self.device.currentData()))
