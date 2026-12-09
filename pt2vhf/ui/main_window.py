@@ -993,10 +993,15 @@ class MainWindow(QMainWindow):
         tuner = getattr(src, "tuner", "")
         if getattr(src, "library", ""):
             tuner += f" · biblioteca {src.library}"
-        self.rx_panel.info.setText(f"{src.name} {tuner} — {src.sample_rate / 1e6:g} MS/s, bloco {src.block_size}")
+        # Modelo pelas strings USB (ex.: "RTLSDRBlog Blog V4L"): confirma que o HF usa o conversor interno.
+        model = f" · {src.product}" if name == "RTL-SDR" and getattr(src, "product", "") else ""
+        self.rx_panel.info.setText(f"{src.name} {tuner}{model} — {src.sample_rate / 1e6:g} MS/s, "
+                                   f"bloco {src.block_size}")
         self.status_src.setText(f"● {src.name} {src.sample_rate / 1e6:g} MS/s")
         self.hdr_summary.setText(f"● {src.name} {tuner} — {src.sample_rate / 1e6:g} MS/s")
         self.cfg.update(device_index=opts.get("device_index", 0), device_name=self.rx_panel.device.currentText())
+        if name == "RTL-SDR":
+            self.cfg["device_product"] = getattr(src, "product", "") or ""
         if name in ("RTL-SDR", "rtl_tcp", "SoapySDR", RSP_SOURCE):
             self.cfg["rx_ever_connected"] = True
         if name == RADIO_SOURCE:
@@ -1258,15 +1263,21 @@ class MainWindow(QMainWindow):
         if source == "Simulador":
             return ""
         if source == "RTL-SDR":
-            from ..sources.rtlsdr_source import tuning_range
+            from ..sources.rtlsdr_source import is_blog_v4, known_product, tuning_range
             current = self.rx_panel.device.currentText().strip()
             device = current if current[:1].isdigit() else self.cfg.get("device_name", "")
             if not device or not str(device)[:1].isdigit():
                 return "Faixa desconhecida: conecte ou selecione o SDR."
-            v4 = "V4" in device.upper()
+            # O nome da librtlsdr é genérico ("0: Generic RTL2832U OEM"): o modelo V4/V4L vem das
+            # strings USB lidas ao listar/ligar o dongle (ou salvas da última conexão).
+            index = int(str(device).split(":", 1)[0]) if str(device).split(":", 1)[0].isdigit() else 0
+            product = known_product(index) or (self.cfg.get("device_product", "")
+                                               if device == self.cfg.get("device_name", "") else "")
+            v4 = is_blog_v4(product) or "V4" in device.upper()
             # Inactive but available tuner bands must not be greyed out by a
             # previously saved HF direct-sampling setting.
-            low, high = tuning_range("R828D" if v4 else "R820T", v4, 0, device)
+            low, high = tuning_range("R828D" if v4 else "R820T", v4, 0,
+                                     product if is_blog_v4(product) else device)
             if low <= physical_mid <= high:
                 return ""
             preferred = int(self.cfg.get("hf_direct_sampling_mode",

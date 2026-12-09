@@ -33,3 +33,10 @@ def qt_lifecycle():
     QApplication.closeAllWindows()
     app.processEvents()
     gc.collect()
+
+
+@pytest.fixture(autouse=True)
+def _forget_rtl_products(monkeypatch):
+    """Strings USB lembradas por índice (V4/V4L) não podem vazar de um teste para outro."""
+    from pt2vhf.sources import rtlsdr_source
+    monkeypatch.setattr(rtlsdr_source, "_PRODUCTS", {})

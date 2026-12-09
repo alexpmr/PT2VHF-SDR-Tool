@@ -141,10 +141,15 @@ def list_devices() -> list[str]:
     try:
         lib = load_library()
         n = lib.rtlsdr_get_device_count()
-        return [f"{i}: {lib.rtlsdr_get_device_name(i).decode(errors='replace')}" for i in range(n)]
+        names = [f"{i}: {lib.rtlsdr_get_device_name(i).decode(errors='replace')}" for i in range(n)]
     except Exception as e:  # noqa: BLE001
         log.info("RTL-SDR indisponível: %s", e)
         return []
+    # O nome da librtlsdr é genérico ("Generic RTL2832U OEM"); o modelo (ex.: "Blog V4L") só está nas
+    # strings USB. Guarda-as para identificar V4/V4L antes de ligar (teclas de banda HF).
+    for i in range(len(names)):
+        remember_product(i, usb_product(i))
+    return names
 
 
 DIRECT_HF_MAX_HZ = 28_800_000.0
@@ -179,15 +184,48 @@ def is_blog_v4(product: str) -> bool:
 
 
 def usb_product(index: int) -> str:
-    """'Fabricante Produto' das strings USB do dongle (vazio se não der para ler)."""
+    """'Fabricante Produto' das strings USB do dongle (vazio se não der para ler).
+
+    Abre o dispositivo pelo índice: no Windows (WinUSB exclusivo) falha enquanto o dongle está aberto,
+    por isso o receptor ligado usa ``usb_product_of_open``."""
     try:
         import ctypes
         lib = load_library()
         m, p, s = (ctypes.create_string_buffer(256) for _ in range(3))
-        lib.rtlsdr_get_device_usb_strings(index, m, p, s)
+        if lib.rtlsdr_get_device_usb_strings(index, m, p, s) not in (0, None):
+            return ""
         return f"{m.value.decode(errors='replace')} {p.value.decode(errors='replace')}".strip()
     except Exception:  # noqa: BLE001
         return ""
+
+
+def usb_product_of_open(sdr) -> str:
+    """Strings USB de um dongle já aberto (pyrtlsdr ``RtlSdr``), sem abrir o dispositivo de novo."""
+    handle = getattr(sdr, "dev_p", None)
+    if handle is None:
+        return ""
+    try:
+        import ctypes
+        lib = load_library()
+        m, p, s = (ctypes.create_string_buffer(256) for _ in range(3))
+        if lib.rtlsdr_get_usb_strings(handle, m, p, s) not in (0, None):
+            return ""
+        return f"{m.value.decode(errors='replace')} {p.value.decode(errors='replace')}".strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+_PRODUCTS: dict[int, str] = {}   # índice -> strings USB lidas por último (válidas também com o dongle aberto)
+
+
+def remember_product(index: int, product: str):
+    if product:
+        _PRODUCTS[int(index)] = product
+
+
+def known_product(index: int) -> str:
+    """Strings USB conhecidas do dongle ``index`` (vazio se ainda não foram lidas)."""
+    return _PRODUCTS.get(int(index), "")
 
 
 def tuning_range(tuner: str, blog_lib: bool, direct_sampling: int, product: str = "") -> tuple[float, float]:
@@ -249,6 +287,9 @@ class RtlSdrSource(IQSource):
         self._close_lock = threading.Lock()
         self._close_requested = False
         self.library = ""
+        # Strings USB lidas ao listar os dongles (antes de abrir): no Windows o WinUSB é exclusivo e,
+        # com o dongle aberto, a leitura pelo índice falha (o V4L virava "R820T comum" e o HF era recusado).
+        self._product_hint = known_product(device_index)
         self.sdr = self._open()
         self.tuner = self._tuner_name()
         self.product = self._product_name()
@@ -365,7 +406,10 @@ class RtlSdrSource(IQSource):
             return ""
 
     def _product_name(self) -> str:
-        return usb_product(self.device_index)
+        product = (usb_product_of_open(self.sdr) or usb_product(self.device_index)
+                   or getattr(self, "_product_hint", ""))
+        remember_product(self.device_index, product)
+        return product
 
     def _say(self, msg: str):
         self.message = msg

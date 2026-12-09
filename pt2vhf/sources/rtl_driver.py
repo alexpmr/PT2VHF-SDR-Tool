@@ -155,7 +155,8 @@ def prepare() -> tuple[bool, str]:
 
 def diagnose() -> str:
     """Relatório para a tela e o log: biblioteca, USB, driver e abertura do dispositivo."""
-    from .rtlsdr_source import is_blog_v4, library_info, list_devices, tuning_range, usb_product
+    from .rtlsdr_source import (is_blog_v4, known_product, library_info, list_devices, tuning_range,
+                               usb_product, usb_product_of_open)
     lines = [f"Sistema: {sys.platform}"]
     info = library_info()
     if info.get("error"):
@@ -180,8 +181,9 @@ def diagnose() -> str:
             radio = RtlSdr(0)
             names = {1: "E4000", 2: "FC0012", 3: "FC0013", 4: "FC2580", 5: "R820T", 6: "R828D"}
             tuner = names.get(int(radio.get_tuner_type()), "?")
+            product = usb_product_of_open(radio)
             radio.close()
-            product = usb_product(0)
+            product = product or known_product(0) or usb_product(0)
             lo, hi = tuning_range(tuner, info.get("blog", False), 0, product or devices[0])
             lines.append(f"Abertura do dispositivo #0: OK ({product or 'produto ?'}, sintonizador {tuner}, "
                          f"{lo / 1e6:g}–{hi / 1e6:g} MHz)")

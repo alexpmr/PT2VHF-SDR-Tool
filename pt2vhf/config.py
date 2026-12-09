@@ -99,6 +99,7 @@ DEFAULTS = {
     "reconnect_on_start": True,
     "rx_was_on": False,
     "device_name": "",
+    "device_product": "",        # strings USB do RTL-SDR da última conexão (ex.: "RTLSDRBlog Blog V4L")
     "web_require_key": False,
     "presentation": False,
     "presentation_minimal": True,
