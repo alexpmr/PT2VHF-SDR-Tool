@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.16] — 2026-12-09 — RTL-SDR Blog V4L recebe 15 m e 10 m
+### Receptor
+- RTL-SDR Blog V4/V4L no Windows: o modelo agora é lido pela conexão já aberta com o dongle. Antes a leitura falhava com o receptor ligado (o WinUSB não permite abrir o dongle duas vezes), o V4L era tratado como RTL comum (24–1766 MHz) e as bandas abaixo de 24 MHz, como 15 m, abriam o aviso "Frequência fora do alcance".
+- As teclas de banda reconhecem o V4/V4L antes de ligar o receptor (modelo lido ao listar os dongles ou salvo da última conexão).
+- A informação do receptor mostra o modelo do dongle (ex.: "RTLSDRBlog Blog V4L"); o Diagnóstico lê o modelo antes de fechar o dongle.
+- Caminho VHF/UHF e demodulação FM sem alteração.
+### Pendências
+- Homologação com o V4L real em 15 m e 10 m. Testado com dongle simulado (`tests/test_v4l_hf_bands.py`).
+
 ## [1.0.15] — 2026-12-07 — tradução completa da interface
 ### Idiomas
 - A interface agora aparece inteira no idioma escolhido (English, Español, Français, Deutsch, Italiano e 中文), sem mistura com português: menus, painéis, Configurações, Display, Receptor, Áudio/DSP, scanner, memórias, decodificadores (APRS/DTMF/CTCSS, ACARS, ISM, ADS-B, AIS, sondas, RS41), CAT, transcrição, Apoie o projeto, barra de status, diálogos e mensagens de erro. Cerca de 810 frases novas.
