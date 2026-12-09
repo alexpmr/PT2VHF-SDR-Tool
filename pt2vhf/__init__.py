@@ -1,4 +1,4 @@
 """PT2VHF SDR Tool - receptor SDR com interface estilo radioamador."""
 
-__version__ = "1.0.15"
+__version__ = "1.0.16"
 APP_NAME = "PT2VHF SDR Tool"
