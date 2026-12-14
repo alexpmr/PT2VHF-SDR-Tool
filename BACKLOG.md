@@ -340,6 +340,11 @@ Itens registrados pelo mantenedor. Implementar somente com solicitação de vers
 > decodificadores avançados, radiossondas e internacionalização integral.
 > Os detalhamentos abaixo permanecem como backlog até validação completa.
 
+### macOS sem o driver RTL-SDR Blog: não sintoniza HF/SSB no V4 (13/12/2026)
+- **Relato:** Otto (formulário do site, macOS 27.0.1) elogiou o programa e informou que não consegue sintonizar as bandas de SSB porque falta o driver RTL-SDR Blog; não há como selecioná-lo no macOS. Em resposta, informou: RTL-SDR Blog V4, SDR Tool 1.0.16; as bandas são 80 m, 40 m e 20 m; no mesmo Mac, SDR++ e OnAir recebem essas bandas sem problema. Gostou de sintonizar 4 frequências ao mesmo tempo e da varredura rápida.
+- **Causa provável:** a biblioteca do driver RTL-SDR Blog só é baixada e empacotada no build Windows (packaging/rtlsdr_blog, passo "Driver RTL-SDR Blog" do build.yml) e rtlsdr_source.py só a carrega com sys.platform == "win32". No macOS e no Linux o programa usa sempre a librtlsdr padrão, com a qual o V4/V4L não recebe HF (abaixo de 24 MHz) pelo conversor interno. A opção Configurações → Biblioteca do RTL-SDR aparece no macOS, mas "Driver RTL-SDR Blog" não tem efeito, e a mensagem de aviso manda escolher uma opção que não existe nessa plataforma.
+- **Resolver:** incluir a librtlsdr do driver RTL-SDR Blog (dylib arm64) no pacote macOS e (.so) no Linux, e carregá-la como no Windows, com retorno à biblioteca padrão se não abrir; ajustar a mensagem e a opção de Configurações conforme a plataforma; documentar em requisitos. Testar com RTL-SDR Blog V4 real em macOS Apple Silicon.
+
 
 ### Teclas de banda no display (um botão por banda) (registrado em 08/11/2026)
 - **Atualização de requisito (09/11/2026; substitui esmaecimento de 08/11):** **ocultar** as teclas de bandas que o SDR em uso não suporta, conforme a faixa real do dispositivo/sintonizador e modo (ex.: R820T sem amostragem direta não recebe HF; V4 pode receber HF pelo conversor; demais fontes segundo capacidade real informada pelo driver). Atualizar ao trocar de fonte/dispositivo ou alterar amostragem direta. Nenhuma banda incompatível deve aparecer como botão clicável; sem receptor identificado, não pressupor capacidade de recepção.
