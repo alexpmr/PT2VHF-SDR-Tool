@@ -6,8 +6,9 @@ Regras (v0.4.0):
 - a leitura é assíncrona; um vigia percebe quando as amostras param (erro de USB/sintonizador),
   reabre o dispositivo, reaplica frequência/ganho/ppm/bias-T e retoma sozinho;
 - frequência fora do alcance do dongle é recusada com aviso, mantendo a anterior;
-- no Windows usa, quando incluída no pacote, a biblioteca do driver RTL-SDR Blog (suporte ao V4 e ao V4L,
-  HF pelo upconverter interno; nesses modelos a amostragem direta fica desligada).
+- usa, quando incluída no pacote, a biblioteca do driver RTL-SDR Blog (suporte ao V4 e ao V4L, HF pelo
+  upconverter interno; nesses modelos a amostragem direta fica desligada): rtlsdr.dll no Windows e, a partir
+  da 1.0.17, librtlsdr.so.0 no Linux e librtlsdr.0.dylib no macOS (packaging/prepare_rtlsdr_blog.sh).
 """
 from __future__ import annotations
 
@@ -29,12 +30,22 @@ log = logging.getLogger(__name__)
 _LIB_INFO = {"name": "", "blog": False}
 
 
+def blog_library_name(platform: str | None = None) -> str:
+    """Nome do arquivo da librtlsdr do driver RTL-SDR Blog incluída no pacote desta plataforma."""
+    platform = platform or sys.platform
+    if platform == "win32":
+        return "rtlsdr.dll"
+    if platform == "darwin":
+        return "librtlsdr.0.dylib"
+    return "librtlsdr.so.0"
+
+
 def _bundled_blog_dir() -> Path | None:
     roots = [Path(getattr(sys, "_MEIPASS", "")), Path(sys.executable).resolve().parent,
              Path(__file__).resolve().parents[2] / "packaging"]
     for r in roots:
         d = r / "rtlsdr_blog"
-        if (d / "rtlsdr.dll").is_file():
+        if (d / blog_library_name()).is_file():
             return d
     return None
 
@@ -84,12 +95,12 @@ def _unload():
 
 
 def load_library(kind: str | None = None):
-    """Carrega a librtlsdr. kind: 'blog' (DLL do driver RTL-SDR Blog incluída no pacote, Windows),
+    """Carrega a librtlsdr. kind: 'blog' (biblioteca do driver RTL-SDR Blog incluída no pacote),
     'standard' (a do pyrtlsdrlib, usada até a 0.3.0) ou None (preferência atual). Retorna o objeto da DLL."""
     if kind is None:
         pref = _PREF["lib"]
         kind = "standard" if pref == "standard" or (pref == "auto" and _LIB_INFO.get("blog_failed")) else "blog"
-    blog = _bundled_blog_dir() if sys.platform == "win32" else None
+    blog = _bundled_blog_dir()
     if kind == "blog" and blog is None:
         kind = "standard"
     if "rtlsdr.librtlsdr" in sys.modules and _LIB_INFO.get("kind") == kind:
@@ -99,17 +110,19 @@ def load_library(kind: str | None = None):
         try:
             import ctypes
             import types
-            if not _DLL_DIR_HANDLES:
-                _DLL_DIR_HANDLES.append(os.add_dll_directory(str(blog)))
-            for dep in ("msvcr100.dll", "libusb-1.0.dll", "pthreadVC2.dll"):
-                if (blog / dep).is_file():
-                    ctypes.CDLL(str(blog / dep))
-            wrapped = _DllWithStubs(ctypes.CDLL(str(blog / "rtlsdr.dll")))
+            if sys.platform == "win32":
+                if not _DLL_DIR_HANDLES:
+                    _DLL_DIR_HANDLES.append(os.add_dll_directory(str(blog)))
+                for dep in ("msvcr100.dll", "libusb-1.0.dll", "pthreadVC2.dll"):
+                    if (blog / dep).is_file():
+                        ctypes.CDLL(str(blog / dep))
+            libfile = blog / blog_library_name()
+            wrapped = _DllWithStubs(ctypes.CDLL(str(libfile)))
             fake = types.ModuleType("pyrtlsdrlib")
             fake.load_librtlsdr = lambda: wrapped  # o pyrtlsdr usa este carregador primeiro
             sys.modules["pyrtlsdrlib"] = fake
             from rtlsdr.librtlsdr import librtlsdr
-            _LIB_INFO.update(name=str(blog / "rtlsdr.dll"), blog=True, kind="blog")
+            _LIB_INFO.update(name=str(libfile), blog=True, kind="blog")
             return librtlsdr
         except Exception as e:  # noqa: BLE001
             log.warning("Driver RTL-SDR Blog não carregou (%s); usando a biblioteca padrão", e)
@@ -295,8 +308,12 @@ class RtlSdrSource(IQSource):
         self.product = self._product_name()
         self.range = tuning_range(self.tuner, library_info().get("blog", False), 0, self.product)
         if is_blog_v4(self.product) and not library_info().get("blog", False):
-            self._messages.put(f"{self.product}: HF (abaixo de 24 MHz) só funciona com o driver RTL-SDR Blog; "
-                               "em Configurações → Biblioteca do RTL-SDR, use Automático ou Driver RTL-SDR Blog.")
+            if _bundled_blog_dir() is None:
+                self._messages.put(f"{self.product}: HF (abaixo de 24 MHz) só funciona com o driver RTL-SDR Blog, "
+                                   "que não está incluído nesta instalação; use o pacote oficial de www.pt2vhf.com.")
+            else:
+                self._messages.put(f"{self.product}: HF (abaixo de 24 MHz) só funciona com o driver RTL-SDR Blog; "
+                                   "em Configurações → Biblioteca do RTL-SDR, use Automático ou Driver RTL-SDR Blog.")
 
     @property
     def hf_upconverter(self) -> bool:
@@ -313,7 +330,7 @@ class RtlSdrSource(IQSource):
                 _CLOSING.remove(t)
         pref = _PREF["lib"]
         order = {"blog": ["blog"], "standard": ["standard"]}.get(pref, ["blog", "standard"])
-        if _bundled_blog_dir() is None or sys.platform != "win32":
+        if _bundled_blog_dir() is None:
             order = ["standard"]
         errors = []
         for kind in order:
@@ -614,7 +631,10 @@ class RtlSdrSource(IQSource):
         what = self.product or f"RTL-SDR ({self.tuner or 'sintonizador desconhecido'})"
         hint = ""
         if hz < 24e6:
-            if is_blog_v4(self.product):
+            if is_blog_v4(self.product) and _bundled_blog_dir() is None:
+                hint = (" O V4/V4L recebe HF pelo conversor interno, mas isso exige o driver RTL-SDR Blog, "
+                        "que não está incluído nesta instalação (use o pacote oficial de www.pt2vhf.com).")
+            elif is_blog_v4(self.product):
                 hint = (" O V4/V4L recebe HF pelo conversor interno, mas isso exige o driver RTL-SDR Blog "
                         "(Configurações → Biblioteca do RTL-SDR → Automático ou Driver RTL-SDR Blog).")
             else:

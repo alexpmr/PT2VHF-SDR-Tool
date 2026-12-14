@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.17] — 2026-12-14 — HF do RTL-SDR Blog V4 no macOS e no Linux
+### Receptor
+- macOS (Apple Silicon) e Linux: os pacotes agora trazem a biblioteca do driver RTL-SDR Blog (v1.3.6, compilada do código-fonte com a libusb embutida), como o Windows já fazia. Com ela o RTL-SDR Blog V4/V4L recebe HF (80 m, 40 m, 20 m etc.) pelo conversor interno; antes, fora do Windows, o programa usava sempre a biblioteca padrão e o V4 ficava limitado a 24–1766 MHz (relato de usuário no macOS).
+- Configurações → Biblioteca do RTL-SDR passa a valer nos três sistemas (Automático tenta o driver RTL-SDR Blog e, se ele não abrir o dongle, a biblioteca padrão).
+- Executando a partir do código sem a biblioteca do driver, o aviso do V4/V4L explica que o driver não está incluído nesta instalação, em vez de mandar escolher uma opção sem efeito.
+- O autoteste dos pacotes Linux/macOS confere a biblioteca do driver RTL-SDR Blog e a padrão.
+### Robustez
+- Arquivo de memórias (`memorias.json`) corrompido não impede mais a abertura do programa: o arquivo é guardado como `memorias.corrompido-<data>.json` e as memórias padrão são carregadas. A gravação passou a ser atômica (arquivo temporário + troca).
+- rtl_tcp e SoapySDR: frequência fora da faixa do receptor não interrompe mais a sintonia; o centro é mantido e o aviso aparece na barra de status, como no RTL-SDR USB.
+- Teste garante que o painel web continua somente leitura (POST/PUT/DELETE/PATCH recusados).
+### Pendências
+- Homologação com RTL-SDR Blog V4 real no macOS e no Linux (HF abaixo de 24 MHz). Testado com dongle simulado (`tests/test_v1017_blog_unix.py`) e com a biblioteca compilada carregada no Linux sem dongle.
+
 ## [1.0.16] — 2026-12-09 — RTL-SDR Blog V4L recebe 15 m e 10 m
 ### Receptor
 - RTL-SDR Blog V4/V4L no Windows: o modelo agora é lido pela conexão já aberta com o dongle. Antes a leitura falhava com o receptor ligado (o WinUSB não permite abrir o dongle duas vezes), o V4L era tratado como RTL comum (24–1766 MHz) e as bandas abaixo de 24 MHz, como 15 m, abriam o aviso "Frequência fora do alcance".

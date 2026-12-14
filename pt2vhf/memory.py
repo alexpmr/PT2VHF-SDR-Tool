@@ -3,9 +3,14 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
+import os
+import time
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -122,8 +127,22 @@ class MemoryBank:
         self.path = path
         self.channels: list[MemoryChannel] = []
         self.categories: list[str] = list(DEFAULT_CATEGORIES)
+        self.load_error = ""
         if path and path.exists():
-            self.load()
+            try:
+                self.load()
+            except (ValueError, TypeError, AttributeError, OSError) as e:
+                # arquivo corrompido (ex.: gravação interrompida) não pode impedir a abertura do programa:
+                # guarda uma cópia para recuperação manual e volta às memórias padrão
+                self.load_error = f"{type(e).__name__}: {e}"
+                log.warning("memorias.json inválido (%s); usando as memórias padrão", self.load_error)
+                try:
+                    stamp = time.strftime("%Y%m%d-%H%M%S")
+                    path.replace(path.with_name(f"{path.stem}.corrompido-{stamp}{path.suffix}"))
+                except OSError:
+                    pass
+                self.categories = list(DEFAULT_CATEGORIES)
+                self.channels = default_memories()
         else:
             self.channels = default_memories()
 
@@ -140,7 +159,9 @@ class MemoryBank:
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
         data = {"categories": self.categories, "channels": [asdict(c) for c in self.channels]}
-        self.path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp = self.path.with_name(self.path.name + ".tmp")  # grava inteiro e troca: nunca deixa JSON pela metade
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, self.path)
 
     # -------------------------------------------------------- operações
     def add(self, ch: MemoryChannel):

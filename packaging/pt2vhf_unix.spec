@@ -79,6 +79,18 @@ for bundle in ("sonde_decoders", "ais_catcher", "rtl_433"):
         else:
             datas.append((str(path), dest))
 
+# Driver RTL-SDR Blog (HF pelo conversor interno do V4/V4L), como no Windows:
+#   rtlsdr_blog/  librtlsdr.so.0 | librtlsdr.0.dylib (GPL-2.0-or-later)  <- prepare_rtlsdr_blog.sh
+blog_dir = ROOT / "packaging" / "rtlsdr_blog"
+if not blog_dir.is_dir() and os.environ.get("PT2VHF_ALLOW_MISSING_DECODERS") != "1":
+    raise FileNotFoundError("packaging/rtlsdr_blog ausente. Rode packaging/prepare_rtlsdr_blog.sh antes do PyInstaller.")
+if blog_dir.is_dir():
+    for path in blog_dir.rglob("*"):
+        if path.is_file():
+            dest = str(path.parent.relative_to(ROOT / "packaging"))
+            is_lib = path.name in ("librtlsdr.so.0", "librtlsdr.0.dylib")
+            (binaries if is_lib else datas).append((str(path), dest))
+
 EXCLUDES = [
     "tkinter", "pytest", "IPython",
     "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",

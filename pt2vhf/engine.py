@@ -23,7 +23,7 @@ from .decoders.afsk import AFSKDemodulator
 from .decoders.tones import CTCSSDetector, DTMFDecoder
 from .dsp.zoom import ZoomSpectrum, zoom_needed
 from .dsp.receiver import AUDIO_RATE, Receiver, compute_spectrum
-from .sources.base import IQSource
+from .sources.base import IQSource, SourceError
 from .timeshift import TimeShiftBuffer
 
 log = logging.getLogger(__name__)
@@ -230,7 +230,12 @@ class Engine:
         if force or abs(vfo - src.center_freq) > margin:
             # mantém o VFO afastado do pico DC do RTL-SDR
             new_c = vfo + fs / 8 if fs >= 900_000 else vfo
-            if src.set_center_freq(new_c) is False:  # fora do alcance do dongle: mantém o centro
+            try:
+                ok = src.set_center_freq(new_c)
+            except SourceError as e:  # rtl_tcp/SoapySDR recusam com exceção; o RTL-SDR retorna False
+                self.events.put(("source_msg", str(e), time.time()))
+                ok = False
+            if ok is False:  # fora do alcance do dongle: mantém o centro
                 lim = fs / 2 * 0.95
                 rx.set_offset(min(max(vfo - src.center_freq, -lim), lim))
                 return
