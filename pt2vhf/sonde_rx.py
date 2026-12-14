@@ -1,6 +1,7 @@
 """Receptor RS41 por amostras IQ do *mesmo* SDR usado no waterfall.
 
-DSP próprio: deslocamento complexo para FI +12 kHz e decimação a 48 kS/s.
+DSP próprio: deslocamento complexo para banda base (0 Hz; o fsk_demod usa máscara de −5 a +5 kHz)
+e decimação a 48 kS/s.
 Decodificação FSK/FEC/telemetria por fsk_demod e rs41mod (projeto auto_rx,
 programas externos de código aberto). O Setup/Portable Windows embarca cópias
 compiladas em ``sonde_decoders/`` (ver packaging/build_sonde_decoders.sh);

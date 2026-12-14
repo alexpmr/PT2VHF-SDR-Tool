@@ -160,7 +160,7 @@ def selftest() -> int:
             say(f"[INFO] Driver RTL-SDR Blog: {info['error_blog']}")
         if info.get("error"):
             say(f"[INFO] Biblioteca: {info['error']}")
-        if sys.platform == "win32" and getattr(sys, "frozen", False):
+        if getattr(sys, "frozen", False):  # pacotes Windows, Linux e macOS (1.0.17) levam o driver Blog
             check("Driver RTL-SDR Blog incluído (suporte ao V4)", blog)
             from .sources.rtlsdr_source import load_library
             try:
@@ -169,6 +169,7 @@ def selftest() -> int:
             except Exception as ex:  # noqa: BLE001
                 check(f"Biblioteca padrão ({ex})", False)
             load_library("blog")
+        if sys.platform == "win32" and getattr(sys, "frozen", False):
             from .sources.rtl_driver import wdi_simple_path
             check("Instalador do driver WinUSB incluído (wdi-simple)", wdi_simple_path() is not None)
             from .updater import helper_script

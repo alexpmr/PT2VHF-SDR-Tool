@@ -9,6 +9,7 @@ on:
       - .github/workflows/unix-packages.yml
       - packaging/**
       - pt2vhf/ism_rx.py
+      - pt2vhf/sources/rtlsdr_source.py
   workflow_dispatch:
 permissions:
   contents: read
@@ -48,8 +49,12 @@ jobs:
           bash packaging/prepare_ais_catcher.sh native packaging/ais_catcher
           bash packaging/prepare_rtl433.sh native packaging/rtl_433
           ls -la packaging/sonde_decoders packaging/ais_catcher packaging/rtl_433
+      - name: Driver RTL-SDR Blog (HF do V4/V4L)
+        run: |
+          bash packaging/prepare_rtlsdr_blog.sh packaging/rtlsdr_blog
+          ldd packaging/rtlsdr_blog/librtlsdr.so.0
       - name: Testes de empacotamento e decodificadores
-        run: python -m pytest -q tests/test_package_unix_v1.py tests/test_v1012_ism_rtl433.py -k 'not main_window and not ism_panel'
+        run: python -m pytest -q tests/test_package_unix_v1.py tests/test_v1012_ism_rtl433.py tests/test_v1017_blog_unix.py -k 'not main_window and not ism_panel'
       - name: PyInstaller
         run: pyinstaller --noconfirm packaging/pt2vhf_unix.spec
       - name: Autoteste do executável empacotado
@@ -121,7 +126,13 @@ jobs:
           bash packaging/build_sonde_decoders.sh native packaging/sonde_decoders
           bash packaging/prepare_ais_catcher.sh native packaging/ais_catcher
           bash packaging/prepare_rtl433.sh native packaging/rtl_433
-          ls -la packaging/sonde_decoders packaging/ais_catcher packaging/rtl_433
+          bash packaging/prepare_rtlsdr_blog.sh packaging/rtlsdr_blog
+          ls -la packaging/sonde_decoders packaging/ais_catcher packaging/rtl_433 packaging/rtlsdr_blog
+          # numa dylib a 1ª entrada do otool -L é o próprio install_name (@rpath/librtlsdr.0.dylib)
+          otool -L packaging/rtlsdr_blog/librtlsdr.0.dylib
+          if otool -L packaging/rtlsdr_blog/librtlsdr.0.dylib | tail -n +3 | grep -Ev '^\s+(/usr/lib/|/System/)'; then
+            echo "::error::librtlsdr.0.dylib depende de biblioteca fora do sistema"; exit 1
+          fi
           for b in packaging/rtl_433/rtl_433 packaging/ais_catcher/AIS-catcher packaging/sonde_decoders/fsk_demod packaging/sonde_decoders/rs41mod; do
             otool -L "$b"
             if otool -L "$b" | tail -n +2 | grep -Ev '^\s+(/usr/lib/|/System/)'; then
@@ -129,7 +140,7 @@ jobs:
             fi
           done
       - name: Testes de empacotamento
-        run: python -m pytest -q tests/test_package_unix_v1.py tests/test_v1012_ism_rtl433.py -k 'not main_window and not ism_panel'
+        run: python -m pytest -q tests/test_package_unix_v1.py tests/test_v1012_ism_rtl433.py tests/test_v1017_blog_unix.py -k 'not main_window and not ism_panel'
       - name: PyInstaller (.app)
         run: pyinstaller --noconfirm packaging/pt2vhf_unix.spec
       - name: Autoteste do executável empacotado

@@ -161,7 +161,8 @@ Plataforma inicial: **Windows** (também roda em Linux/macOS).
 - **Níveis de interface** Essencial / Intermediário / Avançado (menu Exibir ou barra do waterfall).
 - **Gravação VOX** (pré-gravação de 0,5 s; arquivo único ou por transmissão; também IQ).
 - **Aba Configurações** e **interface web** local/LAN: display, waterfall, APRS e áudio no navegador.
-- **RTL-SDR robusto**: reconexão automática, aviso de faixa sem suporte, driver RTL-SDR Blog (V4) e
+- **RTL-SDR robusto**: reconexão automática, aviso de faixa sem suporte, driver RTL-SDR Blog (V4/V4L, HF pelo
+  conversor interno; incluído nos pacotes Windows, Linux e macOS desde a 1.0.17) e
   **Preparar RTL-SDR** (driver WinUSB, como o Zadig).
 
 ### Assistente de sintonia, voltar no tempo e receptores extras
