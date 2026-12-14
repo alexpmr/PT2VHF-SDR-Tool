@@ -20,6 +20,9 @@ def test_bundled_blog_dir_finds_platform_library(tmp_path, monkeypatch):
     d = tmp_path / "rtlsdr_blog"
     d.mkdir()
     monkeypatch.setattr(rs.sys, "_MEIPASS", str(tmp_path), raising=False)
+    # isola das outras raízes (a pasta packaging/ do repositório pode ter a biblioteca compilada no CI)
+    monkeypatch.setattr(rs.sys, "executable", str(tmp_path / "bin" / "python"))
+    monkeypatch.setattr(rs, "__file__", str(tmp_path / "x" / "y" / "z.py"))
     for plat in ("linux", "darwin"):
         monkeypatch.setattr(rs.sys, "platform", plat)
         assert rs._bundled_blog_dir() is None          # só a DLL do Windows não serve aqui
