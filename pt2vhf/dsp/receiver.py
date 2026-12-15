@@ -121,7 +121,7 @@ class Receiver:
             if m == "NFM":
                 self.demod = FMDemod(AUDIO_RATE, 5_000 if self.bandwidth > 9000 else 2_500)
             elif m in ("AM",):
-                self.demod = AMDemod()
+                self.demod = AMDemod(AUDIO_RATE)
             elif m == "CW":
                 self.demod = SSBDemod(AUDIO_RATE, bfo=self.cw_pitch)
             elif m == "RAW":
@@ -138,6 +138,12 @@ class Receiver:
         low, high = max(low, -nyq), min(high, nyq)
         ntaps = 129 if self.mode == "WFM" else 257
         self.chan = FIRFilter(bandpass_complex_taps(self.ch_rate, low, high, ntaps))
+        # AM: a envoltória (|x|) espalha o ruído além da banda de áudio útil.
+        # Um passa-baixas na metade da largura do canal tira esse chiado.
+        self.am_lp = None
+        if self.mode == "AM":
+            cut = min(max(abs(high), abs(low), 1000.0), AUDIO_RATE / 2 * 0.9)
+            self.am_lp = SOSFilter(signal.butter(6, cut, fs=AUDIO_RATE, output="sos"))
         if self.mode == "NFM" and isinstance(self.demod, FMDemod):
             self.demod.deviation = 5_000 if (high - low) > 9000 else 2_500
 
@@ -163,6 +169,9 @@ class Receiver:
             x = self.dec_if.process(x)
             x = self.chan.process(x)
             self.signal_db = power_db(x)
+            if self.mode == "AM":
+                a, raw = self._demod_am(x)
+                return self._finish(a, raw)
             a = self.demod.process(x)
             raw = a
             if self.mode == "NFM" and self.nfm_deemph:
@@ -172,6 +181,17 @@ class Receiver:
             else:
                 a = a * np.float32(0.5)
         return self._finish(a, raw)
+
+    def _demod_am(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        if self.agc.enabled:
+            a, raw = self.demod.process_carrier(x, self.agc.am_carrier_tau,
+                                                max_gain=self.agc.max_gain)
+        else:
+            raw = self.demod.process(x)
+            a = raw * np.float32(10 ** (self.agc.manual_gain_db / 20))
+        if self.am_lp is not None:
+            a = self.am_lp.process(a)
+        return a.astype(np.float32), raw
 
     def _process_passthrough(self, iq: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Áudio já demodulado: parte real do sinal analítico, a 48 kHz."""
