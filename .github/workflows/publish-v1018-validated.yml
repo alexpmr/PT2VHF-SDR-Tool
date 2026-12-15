@@ -1,0 +1,83 @@
+name: Publish PT2VHF SDR Tool v1.0.18 cleaner AM, working NR and stable pinch zoom
+on:
+  push:
+    branches: [release/publish-v1.0.18-20261215]
+    paths:
+      - .github/workflows/publish-v1018-validated.yml
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: pt2vhf-sdr-publish-v1018
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_RUN_ID: "49604127223"
+      SOURCE_SHA: "fda7fe1c7ace86fa8838bb8616f533d852494ac5"
+      VERSION: "1.0.18"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Await successful exact SHA candidate CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          for attempt in $(seq 1 40); do
+            status="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.status')"
+            conclusion="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.conclusion // ""')"
+            actual="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.head_sha')"
+            test "$actual" = "$SOURCE_SHA"
+            if [ "$status" = "completed" ]; then
+              test "$conclusion" = "success" || { echo "::error::CI ended: $conclusion"; exit 1; }
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::CI completion timeout"
+          exit 1
+      - name: Verify exact tested build and binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          actual="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.head_sha')"
+          result="$(gh api "repos/$repo/actions/runs/$SOURCE_RUN_ID" --jq '.conclusion')"
+          test "$actual" = "$SOURCE_SHA"
+          test "$result" = "success"
+          gh run download "$SOURCE_RUN_ID" --repo "$repo" \
+            --name "PT2VHF-SDR-Tool-$VERSION-windows" --dir release
+          for flavor in Setup Portable; do
+            test -s "release/PT2VHF-SDR-Tool-v$VERSION-Win11-x64-$flavor.exe"
+          done
+          test -s "release/SHA256SUMS.txt"
+          cd release
+          sed '1s/^\xef\xbb\xbf//' SHA256SUMS.txt | tr -d '\r' | \
+            awk 'NF == 3 {print $1 "  " $3}' | sha256sum --check --strict
+          test "$(awk 'NF == 3 {n++} END {print n}' SHA256SUMS.txt)" -eq 2
+      - name: Publish verified v1.0.18 release after all Windows/Linux CI gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="${{ github.repository }}"
+          if gh api "repos/$repo/releases/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::Release v$VERSION already exists; refusing to overwrite"
+            exit 1
+          fi
+          gh release create "v$VERSION" release/*.exe release/SHA256SUMS.txt \
+            --repo "$repo" --target "$SOURCE_SHA" \
+            --title "PT2VHF SDR Tool v$VERSION — Windows x64" \
+            --notes "v$VERSION — Cleaner AM, a common NR that works, and stable pinch zoom on the waterfall (user report, macOS + RTL-SDR Blog V4). AM: the AGC now follows the carrier level instead of modulation peaks, so hiss no longer rises in speech pauses, plus a post-detection low-pass at half the filter width. Common NR: the noise-floor estimate was fixed (it used to reduce only ~0.5 dB at any setting); the slider now goes from about -4 dB to -19 dB. Waterfall: native trackpad pinch handled, zoom stops at 1 kHz span, the high-resolution zoom FFT fills in at most 0.25 s and the zoom image is kept while it fills. Qt/Linux suite and Windows suite, packaged Setup/Portable selftests, silent Setup installation and OTA smoke passed on exact CI run $SOURCE_RUN_ID / SHA $SOURCE_SHA. Real-RF homologation with a V4 on macOS remains pending. See CHANGELOG.md."
+          tag_sha="$(gh api "repos/$repo/git/ref/tags/v$VERSION" --jq '.object.sha')"
+          test "$tag_sha" = "$SOURCE_SHA"
+          gh api "repos/$repo/releases/tags/v$VERSION" > /tmp/release.json
+          jq -e --arg v "$VERSION" '
+            .draft == false and .prerelease == false and
+            ([.assets[].name] | index("SHA256SUMS.txt") != null) and
+            ([.assets[].name] | index("PT2VHF-SDR-Tool-v"+$v+"-Win11-x64-Setup.exe") != null) and
+            ([.assets[].name] | index("PT2VHF-SDR-Tool-v"+$v+"-Win11-x64-Portable.exe") != null)
+          ' /tmp/release.json
+          echo "PT2VHF_SDR_V1018_PUBLISHED=$tag_sha"
