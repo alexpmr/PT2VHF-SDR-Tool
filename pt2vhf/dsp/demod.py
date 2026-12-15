@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy import signal
 
 from .filters import DCBlocker
 
@@ -25,13 +26,39 @@ class FMDemod:
 
 
 class AMDemod:
-    """Detector de envoltória com remoção de DC."""
+    """Detector de envoltória com remoção de DC.
 
-    def __init__(self):
+    ``process`` devolve a envoltória sem DC (ganho fixo, usada com AGC
+    desligado e pelos decodificadores). ``process_carrier`` é o AGC próprio
+    do AM: divide a envoltória pelo nível médio da portadora, como num
+    receptor AM clássico. Assim o ganho acompanha a portadora (e o fading),
+    não os picos da modulação, e o chiado não é bombeado nas pausas da fala.
+    """
+
+    def __init__(self, sample_rate: float = 48_000.0):
+        self.sample_rate = float(sample_rate)
         self.dc = DCBlocker(0.999)
+        self._car_zi = None
+        self.carrier = 0.0
 
     def process(self, x: np.ndarray) -> np.ndarray:
         return self.dc.process(np.abs(x).astype(np.float32))
+
+    def process_carrier(self, x: np.ndarray, tau: float = 0.15, depth_gain: float = 0.5,
+                        max_gain: float = 1e4) -> tuple[np.ndarray, np.ndarray]:
+        """Retorna (áudio normalizado pela portadora, envoltória sem DC)."""
+        env = np.abs(x).astype(np.float32)
+        raw = self.dc.process(env)
+        if len(env) == 0:
+            return env, raw
+        a = float(np.exp(-1.0 / (max(tau, 1e-3) * self.sample_rate)))
+        if self._car_zi is None:
+            self._car_zi = np.array([float(np.mean(env)) * a])
+        car, self._car_zi = signal.lfilter([1.0 - a], [1.0, -a], env, zi=self._car_zi)
+        self.carrier = float(car[-1])
+        floor = depth_gain / max_gain
+        out = (env - car) / np.maximum(car, floor) * depth_gain
+        return out.astype(np.float32), raw
 
 
 class SSBDemod:
@@ -69,14 +96,23 @@ class AGC:
         self.target = target
         self.max_gain = 10 ** (max_gain_db / 20)
         self.enabled = True
+        self.speed = "Médio"
         self.set_speed("Médio")
         self._peak = 1e-6
         self._hang_left = 0.0
         self._last_gain = 1.0
         self.manual_gain_db = 0.0
 
+    # Constante de tempo do nível de portadora no AGC do AM (s).
+    AM_CARRIER_TAU = {"Rápido": 0.05, "Médio": 0.15, "Lento": 0.4}
+
     def set_speed(self, name: str):
-        self.decay, self.hang = self.PRESETS.get(name, self.PRESETS["Médio"])
+        self.speed = name if name in self.PRESETS else "Médio"
+        self.decay, self.hang = self.PRESETS[self.speed]
+
+    @property
+    def am_carrier_tau(self) -> float:
+        return self.AM_CARRIER_TAU.get(self.speed, 0.15)
 
     def process(self, x: np.ndarray) -> np.ndarray:
         if not self.enabled:

@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.18] — 2026-12-15 — AM mais limpo, NR que funciona e zoom por pinça estável
+### Áudio
+- AM: o AGC agora segue o nível da portadora (como num receptor AM clássico) em vez dos picos da modulação. O chiado não sobe mais nas pausas da fala, e o fading lento é compensado. Velocidade do AGC: Rápido/Médio/Lento = 50/150/400 ms. Com AGC desligado vale o ganho manual, como antes.
+- AM: passa-baixas depois do detector, na metade da largura do filtro, tira o chiado que o detector de envoltória espalha acima da banda de áudio (−3 a −8 dB de chiado acima de 3,5 kHz em AM 6 kHz, em simulação).
+- NR comum: a estimativa do piso de ruído foi corrigida. Antes ela ficava muito abaixo do ruído real e o NR quase não agia (cerca de −0,5 dB), em qualquer posição do controle. Agora o controle vai de cerca de −4 dB (mínimo) a −19 dB (máximo) de redução do ruído de fundo, preservando fala e música. Um tom contínuo por vários segundos é tratado como piso, como um heteródino.
+### Waterfall
+- Zoom com pinça de dois dedos no trackpad (macOS) passa a ser tratado diretamente, centrado no ponto entre os dedos.
+- O zoom (pinça ou roda) para em 1 kHz de largura e nunca passa da banda amostrada. Antes era possível continuar aproximando até a imagem virar poucas colunas largas.
+- Em zoom alto, a FFT de alta resolução enche em até 0,25 s (antes levava segundos a cada passo), e a imagem do zoom é mantida enquanto ela enche, sem alternar com a FFT nativa.
+### Pendências
+- Homologação com RTL-SDR Blog V4 real no macOS (comparação com o OnAir em AM e o zoom por pinça). Testado com sinais sintéticos e waterfall offscreen (`tests/test_v1018_am_nr_zoom.py`).
+
 ## [1.0.17] — 2026-12-14 — HF do RTL-SDR Blog V4 no macOS e no Linux
 ### Receptor
 - macOS (Apple Silicon) e Linux: os pacotes agora trazem a biblioteca do driver RTL-SDR Blog (v1.3.6, compilada do código-fonte com a libusb embutida), como o Windows já fazia. Com ela o RTL-SDR Blog V4/V4L recebe HF (80 m, 40 m, 20 m etc.) pelo conversor interno; antes, fora do Windows, o programa usava sempre a biblioteca padrão e o V4 ficava limitado a 24–1766 MHz (relato de usuário no macOS).
