@@ -2,7 +2,7 @@
 
 Inspirado no KiwiSDR/SDR#/SDR++:
   - clique: sintoniza (arredonda ao passo)    - arrastar o passband: sintoniza
-  - arrastar bordas do passband: largura       - roda do mouse: zoom; arrastar: desloca a vista sem mudar a sintonia
+  - arrastar bordas do passband: largura       - roda do mouse/pinça: zoom; arrastar: desloca a vista sem mudar a sintonia
   - duplo clique no waterfall: sintoniza e centraliza mantendo zoom
   - duplo clique no espectro: zoom total        - marcadores de memórias e plano de bandas
 """
@@ -156,6 +156,7 @@ class SpectrumWaterfall(QWidget):
                 owner._limit_manual_zoom()
             schedule_pan()
 
+        self._on_manual_range = on_manual_range
         self.spec.getViewBox().sigRangeChangedManually.connect(on_manual_range)
         self.wf.getViewBox().sigRangeChangedManually.connect(on_manual_range)
 
@@ -169,6 +170,7 @@ class SpectrumWaterfall(QWidget):
                 timer.start(35)
         self.spec.getViewBox().sigXRangeChanged.connect(request_redraw)
         self.glw.viewport().installEventFilter(self)
+        self._apply_zoom_limits()
         self._apply_levels()
 
     # ------------------------------------------------------------ configuração
@@ -229,6 +231,38 @@ class SpectrumWaterfall(QWidget):
         mid = min(max(self.vfo, self.center - (self.fs - span) / 2),
                   self.center + (self.fs - span) / 2)
         self.spec.setXRange((mid - span / 2) / 1e6, (mid + span / 2) / 1e6, padding=0)
+
+    # Menor largura visível (Hz). Abaixo disso o zoom não mostra mais detalhe
+    # (a FFT do zoom precisaria de segundos para encher) e a imagem "quebrava"
+    # em poucas colunas largas ao continuar a pinça/roda.
+    MIN_SPAN_HZ = 1_000.0
+
+    def _apply_zoom_limits(self):
+        """Limita o zoom manual (roda, pinça) entre MIN_SPAN_HZ e a banda IQ."""
+        kw = {"minXRange": self.MIN_SPAN_HZ / 1e6}
+        if self.fs > 0:
+            kw["maxXRange"] = self.fs / 1e6
+        for vb in (self.spec.getViewBox(), self.wf.getViewBox()):
+            vb.setLimits(**kw)
+
+    def pinch_zoom(self, scale_delta: float, x_mhz: float | None = None):
+        """Zoom por pinça do trackpad (macOS envia QNativeGestureEvent, que o
+        pyqtgraph ignora). ``scale_delta`` > 0 aproxima; centra em ``x_mhz``."""
+        if not np.isfinite(scale_delta):
+            return
+        factor = 1.0 / (1.0 + max(min(float(scale_delta), 0.5), -0.5))
+        vb = self.spec.getViewBox()
+        lo, hi = vb.viewRange()[0]
+        x = (lo + hi) / 2 if x_mhz is None or not np.isfinite(x_mhz) else float(x_mhz)
+        x = min(max(x, lo), hi)
+        span = (hi - lo) * factor
+        span = max(span, self.MIN_SPAN_HZ / 1e6)
+        if self.fs > 0:
+            span = min(span, self.fs / 1e6)
+        frac = (x - lo) / (hi - lo) if hi > lo else 0.5
+        new_lo = x - frac * span
+        vb.setXRange(new_lo, new_lo + span, padding=0)
+        self._on_manual_range()
 
     def _limit_manual_zoom(self):
         """Zoom-out via roda do mouse nunca pode mostrar largura RF inventada."""
@@ -587,6 +621,13 @@ class SpectrumWaterfall(QWidget):
         if (obj is self.glw.viewport() and ev.type() == QEvent.Resize
                 and hasattr(self, "_redraw_timer")):
             self._redraw_timer.start(40)
+        if (obj is self.glw.viewport() and ev.type() == QEvent.NativeGesture
+                and ev.gestureType() == Qt.ZoomNativeGesture):
+            pos = self.glw.mapToScene(ev.position().toPoint())
+            x_mhz = self.spec.getViewBox().mapSceneToView(pos).x()
+            self.pinch_zoom(ev.value(), x_mhz)
+            ev.accept()
+            return True
         # roda do mouse com Ctrl = sintonia por passos; sem Ctrl = zoom (pyqtgraph)
         if ev.type() == QEvent.Wheel and ev.modifiers() & Qt.ControlModifier:
             steps = 1 if ev.angleDelta().y() > 0 else -1

@@ -2605,6 +2605,10 @@ class MainWindow(QMainWindow):
             # Zoom FFT ativo: o waterfall mostra a FFT da faixa visível.
             for zl in zlines[-8:]:
                 self.wf.add_zoom_line(*zl)
+        elif self.wf.zoom_active and getattr(eng, "zoom_engaged", False):
+            # O zoom mudou e a FFT nova ainda está enchendo: mantém a imagem
+            # do zoom em vez de voltar por instantes às colunas largas nativas.
+            pass
         else:
             for spec, center, fs in lines[-8:]:
                 self.wf.add_line(spec, center, fs)

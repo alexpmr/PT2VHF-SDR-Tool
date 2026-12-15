@@ -104,9 +104,20 @@ class ToneFilters:
 class NoiseReduction:
     """Redução de ruído por subtração espectral (STFT com overlap-add).
 
-    Estima o piso de ruído por bin com um mínimo seguido (minimum statistics
-    simplificado) e aplica um ganho espectral suave. Latência = 1 quadro.
+    O piso de ruído de cada bin vem do mínimo do periodograma suavizado
+    (minimum statistics simplificado), com correção do viés: o mínimo de uma
+    estimativa ruidosa fica bem abaixo da média do ruído, e sem a correção o
+    ganho espectral ficava em ~1 e o controle NR não mudava nada no som.
+
+    ``strength`` (0,5 a 4) controla a sobre-subtração e a atenuação máxima
+    (de ~-8 dB a ~-20 dB por bin). Latência = 1 quadro (~10 ms a 48 kHz).
+    Um tom que fica parado por vários segundos é tratado como piso (como um
+    heteródino); fala e música, que começam e param, passam.
     """
+
+    SMOOTH = 0.8           # suavização temporal do periodograma
+    RISE_DB_PER_S = 4.0    # quanto o piso pode subir por segundo
+    BIAS = 2.6             # mínimo do periodograma suavizado -> média do ruído
 
     def __init__(self, sample_rate: float, frame: int = 512):
         self.sample_rate = sample_rate
@@ -115,32 +126,50 @@ class NoiseReduction:
         self.frame = frame
         self.hop = frame // 2
         self.win = np.sqrt(signal.windows.hann(frame, sym=False)).astype(np.float32)
+        frames_per_s = sample_rate / self.hop
+        self._rise = 10 ** (self.RISE_DB_PER_S / 10 / frames_per_s)
+        self._reset()
+
+    def _reset(self):
         self._in = np.zeros(0, np.float32)
-        self._ola = np.zeros(frame, np.float32)
-        self._noise = None
+        self._ola = np.zeros(self.frame, np.float32)
+        self._smooth = None
+        self._min = None
         self._gain_prev = None
+
+    @property
+    def floor_gain(self) -> float:
+        """Ganho mínimo por bin: mais forte = mais atenuação do ruído."""
+        s = min(max(float(self.strength), 0.3), 5.0)
+        return float(10 ** (-(5.0 + 3.5 * s) / 20))
 
     def process(self, x: np.ndarray) -> np.ndarray:
         if not self.enabled:
-            self._in = np.zeros(0, np.float32)
+            if self._smooth is not None or len(self._in):
+                self._reset()
             return x
         buf = np.concatenate((self._in, x.astype(np.float32)))
         out = []
         pos = 0
+        floor = self.floor_gain
+        over = max(float(self.strength), 0.1)
         while pos + self.frame <= len(buf):
             fr = buf[pos:pos + self.frame] * self.win
             spec = np.fft.rfft(fr)
-            mag2 = np.abs(spec) ** 2
-            if self._noise is None:
-                self._noise = mag2.copy()
+            mag2 = (spec.real ** 2 + spec.imag ** 2).astype(np.float64)
+            if self._smooth is None:
+                self._smooth = mag2.copy()
+                self._min = mag2.copy()
                 self._gain_prev = np.ones_like(mag2)
-            # acompanha o mínimo: desce rápido, sobe devagar
-            self._noise = np.where(mag2 < self._noise,
-                                   0.7 * self._noise + 0.3 * mag2,
-                                   self._noise * 1.002 + 1e-12)
-            g = 1.0 - self.strength * self._noise / (mag2 + 1e-12)
-            g = np.clip(g, 0.08, 1.0)
-            g = 0.6 * g + 0.4 * self._gain_prev  # suaviza no tempo (menos 'ruído musical')
+            self._smooth = self.SMOOTH * self._smooth + (1 - self.SMOOTH) * mag2
+            # mínimo seguido: cai na hora, sobe devagar (acompanha mudança de piso)
+            self._min = np.minimum(self._min * self._rise + 1e-20, self._smooth)
+            noise = self.BIAS * self._min
+            # subtração espectral sobre a potência suavizada (menos 'ruído musical')
+            ref = 0.5 * self._smooth + 0.5 * mag2
+            g = 1.0 - over * noise / (ref + 1e-20)
+            g = np.sqrt(np.clip(g, floor * floor, 1.0))
+            g = 0.5 * g + 0.5 * self._gain_prev
             self._gain_prev = g
             y = np.fft.irfft(spec * g, self.frame).astype(np.float32) * self.win
             self._ola += y

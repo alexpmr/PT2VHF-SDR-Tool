@@ -243,6 +243,11 @@ class Engine:
             self.wf_zoom_lines.clear()
         rx.set_offset(vfo - src.center_freq)
 
+    @property
+    def zoom_engaged(self) -> bool:
+        """O DDC do zoom está ligado (pode estar enchendo a FFT após mudar a vista)."""
+        return self._zoom is not None
+
     def _zoom_feed(self, blk, center: float, fs: float):
         """Alimenta o DDC do zoom (ou o desliga) conforme a vista do waterfall."""
         view = self.zoom_view

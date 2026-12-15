@@ -19,6 +19,8 @@ from .receiver import _window
 
 VIEW_BINS = 2048          # bins desejados na largura visível
 MIN_NFFT, MAX_NFFT = 1024, 16384
+SMALL_NFFT = 256          # menor FFT aceita quando a taxa decimada é baixa
+MAX_FILL_S = 0.25         # tempo máximo para a FFT do zoom encher (s)
 COVER = 1.5               # a banda decimada cobre 1,5x a vista (pan sem refazer)
 
 
@@ -53,7 +55,13 @@ class ZoomSpectrum:
         self.decim = self.d1 * self.d2
         self.fs_out = self.fs / self.decim
         want = VIEW_BINS * self.fs_out / self.span
-        self.nfft = int(min(MAX_NFFT, max(MIN_NFFT, 2 ** math.ceil(math.log2(want)))))
+        nfft = int(min(MAX_NFFT, max(MIN_NFFT, 2 ** math.ceil(math.log2(want)))))
+        # Zoom muito alto = taxa decimada baixa: uma FFT de 4096 pontos levava
+        # segundos para encher a cada passo da pinça, e o waterfall alternava
+        # entre a FFT nativa (colunas largas) e a do zoom. Limita a espera.
+        while nfft > SMALL_NFFT and nfft / self.fs_out > MAX_FILL_S:
+            nfft //= 2
+        self.nfft = nfft
         # Chebyshev II: passband plano; rejeição >= 80 dB a partir de 0,6*fs_out,
         # o que mantém as imagens dobradas fora da largura coberta.
         ws = min(0.95, 1.2 / self.d2)
