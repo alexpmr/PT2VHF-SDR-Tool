@@ -1,5 +1,21 @@
 # Backlog — PT2VHF SDR Tool
 
+## Paridade com o app Android (registrada em 24/12/2026)
+- **Regra do mantenedor (24/12/2026):** todo recurso novo entra no backlog dos dois apps, este e o `BACKLOG.md` de `alexpmr/sdr-android`. Implementar somente com solicitação de versão.
+- A situação no PC foi conferida no código da v1.0.18, sem teste com RF real.
+
+### Falta no PC
+- [ ] **Squelch automático contínuo** (Android 0.8.0): o limiar acompanha o ruído medido no espectro. O botão Auto do PC mede o ruído uma vez, por 0,5 s, e fixa o valor.
+- [ ] **USB/LSB automático ao sintonizar em HF** (Android 0.8.0): LSB até 10 MHz e USB acima, sem desfazer a escolha manual dentro da mesma banda. No PC, só as teclas de banda trocam o modo.
+- [ ] **Portadoras fixas no scanner** (Android 0.9.0): aprender na primeira passagem as portadoras sem modulação, como as do próprio dongle, listá-las sem parar nelas e voltar a parar se surgir modulação. O PC tem bloqueio manual e tempo máximo no canal.
+- [ ] **Varredura rápida de memórias e do FRS** (Android 0.9.0): canais próximos medidos juntos no mesmo espectro, cada um no seu modo e largura. `Varrer categoria` no PC sintoniza um canal por vez e depende do squelch.
+- [ ] **IQ antigo após trocar de trecho** (Android 0.9.0): descartar o que ainda estava na fila do dongle. Avaliar se o descarte de 2 linhas do scanner do PC basta com RTL-SDR real.
+
+### Já existe no PC
+- [x] Bandas de 433 MHz e 915 MHz, paletas e níveis automáticos do waterfall, zoom por pinça.
+- [x] Canais FRS prontos, no pacote `Rádio comunicador (FRS e PMR446)`.
+- [x] Scanner que para nos sinais e varre faixa personalizada.
+
 ## P1 — duplo clique no waterfall: sintonizar e centralizar (11/11/2026)
 - **Solicitação:** dois cliques sobre um ponto válido do waterfall devem **sintonizar o VFO naquela frequência e centralizar essa frequência na área visível**, mantendo o nível atual de zoom. Isso deve atualizar LCD, passband e marcadores sem mudar o modo nem alterar indevidamente a frequência central RF do dispositivo.
 - **Comportamento anterior:** `SpectrumWaterfall._clicked()` executava `reset_zoom()` para todo duplo clique, sem emitir sintonia. Por isso o comando não sintonizava nem centralizava a frequência selecionada.
