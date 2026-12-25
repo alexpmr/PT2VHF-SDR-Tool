@@ -184,8 +184,9 @@ Plataforma inicial: **Windows** (também roda em Linux/macOS).
 |---|---|
 | RTL-SDR (USB) | ganho/AGC do sintonizador, correção ppm, **Bias-T**, **amostragem direta** (HF no RTL-SDR Blog V3/V4) |
 | rtl_tcp | RTL-SDR remoto em rede (`rtl_tcp -a 0.0.0.0`) |
+| SDRplay / MSi-SDR (RSP) | RSP1, RSP1A, RSP1B, RSP2, RSPduo, RSPdx pela API oficial 3.x da SDRplay, instalada pelo usuário ([sdrplay.com](https://www.sdrplay.com/)); compatíveis Mirics pelo SoapySDR. Ainda sem teste com um RSP real |
 | SoapySDR | Airspy, HackRF, SDRplay, LimeSDR… (requer SoapySDR instalado) |
-| Arquivo IQ | WAV estéreo I/Q; frequência lida do nome do arquivo (`…_145570000Hz_…`) |
+| Arquivo IQ | WAV estéreo I/Q, inclusive RF64 acima de 4 GB, com linha do tempo; frequência e hora lidas do arquivo ou do nome do arquivo (`…_145570000Hz_…`) |
 | Simulador | banda de 2 m sintética com APRS, voz+CTCSS+DTMF, CW, AM, USB e uma FM em 98,1 MHz |
 
 Taxas de amostragem: 0,24 / 0,96 / 1,2 / 1,44 / 1,92 / 2,4 / 2,88 MS/s (múltiplos de 240 kHz,

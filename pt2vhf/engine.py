@@ -556,6 +556,8 @@ class Engine:
             if blk is None:
                 if self.source and not self.source._running:
                     self.events.put(("error", "A fonte de sinal parou.", time.time()))
+                    for msg in (pop() if pop is not None else ()):  # o motivo, quando a fonte sabe
+                        self.events.put(("source_msg", msg, time.time()))
                     break
                 self._run_commands()  # reprodução em pausa: a sintonia continua respondendo
                 continue

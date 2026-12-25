@@ -895,7 +895,8 @@ class MainWindow(QMainWindow):
         self._stop_sonde()
         self._stop_live()
         from ..sources.network_sources import RtlTcpSource, SoapySource
-        from ..sources.mirics import SOURCE_NAME as RSP_SOURCE, is_rsp_device, MISSING_DRIVER
+        from ..sources.mirics import SOURCE_NAME as RSP_SOURCE, is_mirics_device, is_rsp_device, MISSING_DRIVER
+        from ..sources import sdrplay_api
         from ..sources.rtlsdr_source import RtlSdrSource
         from ..sources.sim_sources import SimulatorSource, WavIQSource
         from ..sources.audio_source import AUDIO_SOURCE, RADIO_SOURCE, SoundCardSource
@@ -944,11 +945,16 @@ class MainWindow(QMainWindow):
                 if not is_rsp_device(props):
                     raise SourceError(MISSING_DRIVER)
                 try:
-                    src = SoapySource(fs, center, descriptor, opts["gain"], opts["ppm"])
+                    if props["driver"] == sdrplay_api.DRIVER:
+                        src = sdrplay_api.SdrplaySource(fs, center, props.get("serial", ""),
+                                                        opts["gain"], opts["ppm"])
+                    else:
+                        src = SoapySource(fs, center, descriptor, opts["gain"], opts["ppm"])
+                except SourceError:
+                    raise  # já diz a causa
                 except Exception as exc:
                     raise SourceError(f"{MISSING_DRIVER}\n\nDetalhe do driver: {exc}") from exc
-                src.name = ("SDRplay API" if props.get("driver", "").lower() in ("sdrplay", "sdrplay3")
-                            else "Mirics / MSi-SDR")
+                src.name = "Mirics / MSi-SDR" if is_mirics_device(props) else "SDRplay API"
                 self.cfg["soapy_args"] = descriptor
             elif name in (AUDIO_SOURCE, RADIO_SOURCE):
                 kind = "af" if name == RADIO_SOURCE else opts.get("audio_kind", "af")

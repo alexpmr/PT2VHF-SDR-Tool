@@ -55,7 +55,7 @@ def test_dual_backend_discovery_shows_choice_without_overwriting_usb_driver():
 def test_rsp_missing_optional_drivers_is_graceful():
     assert enumerate_rsp_devices(lambda: []) == []
     assert enumerate_rsp_devices(lambda: (_ for _ in ()).throw(RuntimeError("missing"))) == []
-    assert "SoapySDRUtil --find" in MISSING_DRIVER
+    assert "sdrplay.com" in MISSING_DRIVER and "SoapyMiri" in MISSING_DRIVER
 
 
 def test_receiver_has_dedicated_rsp_source():

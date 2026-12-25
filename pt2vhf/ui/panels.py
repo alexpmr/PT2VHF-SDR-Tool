@@ -23,7 +23,7 @@ from ..dsp.receiver import MODES, SAMPLE_RATES
 from ..memory import BAND_PLAN, MemoryBank, MemoryChannel
 from ..memory_regions import RegionMemoryStore
 from ..sources.network_sources import soapy_devices
-from ..sources.mirics import (SOURCE_NAME as RSP_SOURCE, enumerate_rsp_devices,
+from ..sources.mirics import (SOURCE_NAME as RSP_SOURCE, diagnose_rsp, enumerate_rsp_devices,
                               is_rsp_device, MISSING_DRIVER)
 from ..sources.rtlsdr_source import list_devices
 from ..sources.audio_source import AUDIO_SOURCE, INPUT_RATES, RADIO_SOURCE, list_input_devices
@@ -83,7 +83,7 @@ class ReceiverPanel(QWidget):
         self.refresh.setToolTip("Procurar dispositivos")
         dev_row.addWidget(self.refresh)
         self.rsp_diag = QPushButton("Diagnóstico RSP")
-        self.rsp_diag.setToolTip("Mostra backends SoapySDRPlay3/Mirics encontrados, sem instalar drivers.")
+        self.rsp_diag.setToolTip("Mostra o que falta para o RSP funcionar neste computador, sem instalar drivers.")
         dev_row.addWidget(self.rsp_diag)
         dev_row.addStretch(1)
         form.addRow("Dispositivo:", dev_row)
@@ -277,10 +277,6 @@ class ReceiverPanel(QWidget):
             index = self.rate.findData(2_400_000)
             if index >= 0:
                 self.rate.setCurrentIndex(index)
-            self.rate.setToolTip(
-                "2,4 MS/s é apenas uma taxa inicial; o driver real deve aceitá-la.")
-        else:
-            self.rate.setToolTip("")
         self.direct.setEnabled(name == "RTL-SDR")
         self.bias.setEnabled(name in ("RTL-SDR", "rtl_tcp"))
         self.external_converter.setEnabled(supported)
@@ -308,9 +304,8 @@ class ReceiverPanel(QWidget):
             else:
                 self.device.addItem("(Nenhum RSP detectado — SDRplay API ou Mirics)", "")
             self.device.setToolTip(
-                "Exibe somente drivers SoapySDR detectados: SDRplay API "
-                "(SoapySDRPlay3) e Mirics (SoapyMiri/libmirisdr). "
-                "Nenhum driver USB será modificado.")
+                "Receptores SDRplay encontrados pela API oficial, instalada à parte, e receptores Mirics "
+                "encontrados pelo SoapySDR. Nenhum driver USB será modificado.")
         elif name == "SoapySDR":
             devs = soapy_devices()
             self.device.setEditable(True)
@@ -331,19 +326,8 @@ class ReceiverPanel(QWidget):
         self.device.setEnabled(name in ("RTL-SDR", "SoapySDR", RSP_SOURCE) or name in AUDIO_SOURCES)
 
     def show_rsp_diagnostics(self):
-        """Report the Soapy backends actually visible, without touching USB drivers."""
-        devices = enumerate_rsp_devices()
-        if devices:
-            lines = [f"{label} | {descriptor}" for label, descriptor in devices]
-            summary = ("Backends encontrados: " + str(len(devices))
-                       + "\\n\\n" + "\\n".join(lines))
-        else:
-            summary = (
-                "Nenhum backend RSP/Mirics encontrado pelo SoapySDR.\\n\\n"
-                "A API SDRplay por si só não instala o plugin SoapySDRPlay3. "
-                "Para dispositivos Mirics, consulte SoapyMiri/libmirisdr. "
-                "Verifique as dependências com SoapySDRUtil --find.\\n\\n"
-                "Não substitua um driver USB que já funciona com outro software.")
+        """Diz o que foi encontrado e o que falta, sem tocar em drivers USB."""
+        summary = diagnose_rsp()
         QMessageBox.information(self, "Diagnóstico SDRplay / Mirics", summary)
         return summary
 
