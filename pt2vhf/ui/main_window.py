@@ -13,7 +13,7 @@ from PySide6.QtGui import QAction, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QLabel, QMainWindow,
                                QMessageBox, QPushButton, QSlider, QVBoxLayout, QWidget)
 
-from .. import APP_NAME, __version__
+from .. import APP_NAME, __version__, version_date
 from ..audio import AudioOutput
 from ..config import Config, config_dir
 from ..dsp.demod import dbfs_to_s_units
@@ -371,7 +371,8 @@ class MainWindow(QMainWindow):
         box.setObjectName("header")
         h = QHBoxLayout(box)
         h.setContentsMargins(8, 4, 8, 4)
-        title = QLabel(f"PT2VHF  SDR TOOL   v{__version__}")
+        title = QLabel(f"PT2VHF&nbsp; SDR TOOL&nbsp;&nbsp; v{__version__} "
+                       f"<span style='font-size:11px;font-weight:400'>({version_date()})</span>")
         title.setObjectName("headline")
         h.addWidget(title)
         self.version_btn = QPushButton("Verificar atualizações")
@@ -600,7 +601,7 @@ class MainWindow(QMainWindow):
         box = QMessageBox(self)
         box.setWindowTitle(APP_NAME)
         box.setIcon(QMessageBox.Information)
-        box.setText(f"<b>{APP_NAME}</b> {__version__}<br>Receptor SDR para radioamadores.<br>"
+        box.setText(f"<b>{APP_NAME}</b> {__version__} <small>({version_date()})</small><br>Receptor SDR para radioamadores.<br>"
                     "RTL-SDR, rtl_tcp, SDRplay/Mirics via SoapySDR, arquivos IQ.<br>Decodificação APRS, DTMF e CTCSS.<br><br>"
                     "Downloads e atualizações oficiais somente em "
                     "<a href='https://www.pt2vhf.com/sdr'>www.pt2vhf.com</a>.")
@@ -2109,7 +2110,7 @@ class MainWindow(QMainWindow):
         st = self.engine.status
         dbm, s_txt = dbfs_to_s_units(st["signal_db"], self.cfg["s_meter_cal"])
         self._web_state = {
-            "version": __version__, "freq": self.engine.vfo, "mode": self.lcd.mode, "bw": self.high - self.low,
+            "version": __version__, "version_date": version_date(), "freq": self.engine.vfo, "mode": self.lcd.mode, "bw": self.high - self.low,
             "s_text": s_txt, "dbm": dbm, "sq_open": bool(st["sq_open"]),
             "ctcss": st.get("ctcss"), "mem": self.lcd.mem_label, "scan": bool(self.lcd.flags.get("SCAN")),
             "replay": bool(self.lcd.flags.get("REPLAY")), "running": self.engine.running,

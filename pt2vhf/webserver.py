@@ -257,7 +257,7 @@ button{background:#c9871e;color:#120c02;border:0;border-radius:5px;padding:8px 1
 table{width:100%;border-collapse:collapse}td,th{padding:5px 8px;border-bottom:1px solid #2e3742;text-align:left;white-space:nowrap}
 th{color:#f0b44a}.tbl{overflow-x:auto}footer{color:#8a96a3;font-size:12px;text-align:center;padding:10px}
 </style></head><body>
-<header><strong>PT2VHF SDR TOOL</strong><span id="ver"></span><span style="margin-left:auto"></span>
+<header><strong>PT2VHF SDR TOOL</strong><span><span id="ver"></span> <small id="verdate"></small></span><span style="margin-left:auto"></span>
 <button id="listen">▶ Ouvir áudio</button><input id="vol" type="range" min="0" max="100" value="80" title="Volume"></header>
 <section id="lcd"><div id="right"><div id="mem"></div><div id="sig"></div><div id="ctcss"></div></div>
 <div id="tags"></div><div id="freq">---.---.---</div><div id="meter"><div id="bar"></div></div></section>
@@ -270,7 +270,7 @@ const $=id=>document.getElementById(id);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function fmt(f){const s=Math.round(f).toString().padStart(10,' ');return (s.slice(0,4)+'.'+s.slice(4,7)+'.'+s.slice(7)).trim()}
 async function state(){try{const r=await fetch('/state',{cache:'no-store'});const s=await r.json();
-$('ver').textContent='v'+s.version;$('freq').textContent=fmt(s.freq);
+$('ver').textContent='v'+s.version;$('verdate').textContent=s.version_date?'('+s.version_date+')':'';$('freq').textContent=fmt(s.freq);
 $('tags').innerHTML=['<span class="on">'+esc(s.mode)+'</span>','<span>BW '+(s.bw/1000).toFixed(1)+'k</span>',
 s.sq_open?'<span class="on">BUSY</span>':'',s.scan?'<span class="on">SCAN</span>':'',s.replay?'<span class="on">REPLAY</span>':''].join('');
 $('mem').textContent=s.mem||'';$('sig').textContent=s.s_text+'  '+s.dbm.toFixed(1)+' dBm';$('ctcss').textContent=s.ctcss?('CTCSS '+s.ctcss):'';

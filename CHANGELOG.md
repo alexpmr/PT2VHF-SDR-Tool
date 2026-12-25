@@ -10,6 +10,7 @@
 - EXE portátil: passa a ter a versão nova no nome depois de atualizado.
 - Linux e macOS: o botão de versão abre a página oficial de download.
 ### Programa
+- A data em que a versão foi gerada aparece entre parênteses, em fonte menor, ao lado da versão: cabeçalho, tela de abertura, Sobre e painel web.
 - Uma cópia só por usuário: abrir de novo traz a janela aberta para a frente.
 ### Pendências
 - Atualização de ponta a ponta num Windows de usuário, com o SDR ligado.

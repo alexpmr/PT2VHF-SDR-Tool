@@ -104,7 +104,8 @@ $procs | Stop-Process -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 if ($Scenario -eq 'Legacy') {
-    if (-not (Test-Path $resultFile) -or (Get-Content $resultFile -Encoding UTF8)[0].Trim() -ne 'ok') { throw 'Legacy: o atualizador antigo não instalou o Setup novo' }
+    # O programa reaberto lê e apaga o arquivo de resultado; o registro do atualizador antigo permanece.
+    if (-not (Test-Path $oldLog) -or (Get-Content $oldLog -Raw) -notmatch 'RESULT \| ok ') { throw 'Legacy: o atualizador antigo não instalou o Setup novo' }
 } else {
     if (-not (Test-Path $log)) { throw "$Scenario`: o atualizador não rodou" }
     $text = Get-Content $log -Raw
