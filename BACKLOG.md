@@ -199,6 +199,21 @@ Itens registrados pelo mantenedor. Implementar somente com solicitação de vers
 - [ ] **Responder ao PY1MHZ** pedindo os dados que faltam e, depois da correção, avisar a versão que a contém.
 - **Android:** não se aplica. É defeito da versão PC, e o app Android só usa RTL-SDR no USB.
 
+### Gravar um período inteiro e reproduzir como se fosse ao vivo (registrado em 25/12/2026)
+> backlog versão pc, uma forma de se gravar um período para dar replay depois, mas não só o áudio, tudo e poder dar zoom, mudar frequencia, etc.. como se fosse ao vivo
+
+- **Pedido:** gravar o IQ de toda a faixa recebida, não só o áudio, e reabrir depois com o receptor completo: waterfall, zoom, troca de frequência e de modo, filtros, squelch e decodificadores.
+- **O que já existe (conferido no código da `main`, sem teste com RF real):** `Gravar IQ` salva a faixa inteira em WAV PCM16, e a fonte `Arquivo IQ` a reproduz em repetição, com VFO, modo e zoom livres dentro da largura gravada. `Voltar no tempo` guarda até 60 s em memória, com botões só para voltar 10 s, voltar 30 s e retornar ao vivo, e se perde ao fechar.
+- **O que falta:**
+  - [ ] Controles de reprodução: linha do tempo com horário original, pausa, salto para qualquer ponto e repetição opcional. Ao saltar, limpar o estado do DSP e dos decodificadores.
+  - [ ] Gravações longas: o WAV para em 4 GB, cerca de 15 min a 1,2 MS/s. Dividir em partes reproduzidas como uma só, ou usar um formato sem esse limite. Avaliar 8 bits por componente, como no `Voltar no tempo` (1 h a 1,2 MS/s: cerca de 17 GB em 16 bits e 8,6 GB em 8 bits).
+  - [ ] Metadados da sessão: início, taxa, ganho, PPM e cada mudança da frequência central. Hoje só o centro inicial fica no nome do arquivo, e mudar o centro durante a gravação deixa as frequências erradas no replay.
+  - [ ] Escrita em disco fora da thread de DSP, com estimativa de tamanho e tempo restante, aviso de disco cheio e registro de blocos perdidos.
+  - [ ] Salvar em arquivo o que está no buffer do `Voltar no tempo`.
+- **Limite:** no replay só dá para sintonizar dentro da faixa que o SDR recebia no momento da gravação; fora dela não há sinal gravado.
+- **Aceite:** gravar pelo menos 1 h com RTL-SDR real, com uma mudança de centro no meio; reabrir, saltar para um horário e ouvir dois sinais em frequências e modos diferentes, com frequências corretas e sem blocos perdidos.
+- **Android:** mesmo recurso registrado no `BACKLOG.md` de `alexpmr/sdr-android`.
+
 ### NR com pouca variação no slider e passa-baixa de AF sem efeito audível no macOS (1.0.18) — 19/12/2026
 - **Relato:** Otto (Mau PuraVida), RTL-SDR Blog V4, macOS 27.0.1, SDR Tool 1.0.18. Refez o teste em AM numa estação internacional com as configurações corretas (vídeo InternationalStationTest_AM, na pasta 1.0.18 do Google Drive dele). Com as configurações padrão, o áudio do SDR Tool e o do OnAir soam praticamente iguais nas mesmas estações. O NR ajuda, mas mover o slider de um extremo ao outro quase não muda o resultado. O filtro Neural Voice ajuda, um pouco melhor que o NR comum. Os filtros passa-baixa de AF parecem não fazer diferença (ele diz não conhecer bem esses filtros).
 - **Causa provável:** a faixa do slider do NR está estreita ou não chega ao estágio de redução em AM; os passa-baixa de AF podem não estar sendo aplicados em AM, ou as frequências de corte ficam acima da banda de áudio útil com filtro de 6 kHz.
