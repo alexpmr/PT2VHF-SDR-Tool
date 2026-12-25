@@ -186,14 +186,15 @@ Itens registrados pelo mantenedor. Implementar somente com solicitação de vers
 > Os detalhamentos abaixo permanecem como backlog até validação completa.
 
 ### SDRplay RSP não detectado no Windows e "\n\n" literal no Diagnóstico RSP (25/12/2026)
+- **Estado:** implementado na v1.0.20 (PR #65), com acesso direto à API SDRplay 3.x instalada pelo usuário. Testado só com uma biblioteca simulada; **RSP real pendente**. Faltam na interface a antena, os filtros FM/DAB e o Bias-T do RSP.
 - **Relato:** PY1MHZ, por foto da tela encaminhada pelo mantenedor em 25/12/2026. Com a fonte `SDRplay / MSi-SDR (RSP)`, a lista mostra "(Nenhum RSP detectado — SDRplay API ou Mirics)" e o botão Diagnóstico RSP responde "Nenhum backend RSP/Mirics encontrado pelo SoapySDR". A caixa exibe `\n\n` escrito no texto, no lugar das quebras de linha.
 - **Não informado:** modelo do RSP, versão do SDR Tool (cortada na foto), versão do Windows, se a API SDRplay está instalada e se o receptor funciona em outro programa (SDRuno, SDRconnect, SDR++).
 - **Causa da detecção (conferida no código da v1.0.19, sem teste com RSP real):** o RSP só é procurado pelo módulo Python `SoapySDR` (`pt2vhf/sources/mirics.py`), e nem o SoapySDR nem o SoapySDRPlay3 são instalados ou empacotados no build (`pt2vhf.spec`, `packaging/`, workflows, requisitos). No instalador e no portátil a importação falha, `_enumerate` devolve lista vazia sem avisar, e nenhum RSP deve aparecer, mesmo com a API SDRplay instalada. A mensagem atribui o problema às dependências do usuário e manda usar `SoapySDRUtil`, que também não vem no pacote.
 - **Causa do `\n\n` (confirmada no código):** `show_rsp_diagnostics`, em `pt2vhf/ui/panels.py`, usa `\\n` nas strings em vez de `\n`, nos dois casos (com e sem receptor encontrado).
 - **Resolver:**
-  - [ ] Fazer o RSP funcionar no pacote Windows: empacotar SoapySDR e SoapySDRPlay3, ou acessar a API SDRplay 3.x diretamente. A API em si continua instalada pelo usuário; conferir as licenças antes de distribuir qualquer parte. Avaliar Linux e macOS depois.
-  - [ ] Separar no diagnóstico: SoapySDR ausente no programa, plugin ausente, API ou serviço SDRplay ausente, e receptor não conectado. Dizer o que fazer em cada caso.
-  - [ ] Trocar `\\n` por `\n` e conferir a caixa nos 7 idiomas, com teste de regressão que recuse `\n` literal no texto.
+  - [x] Fazer o RSP funcionar no pacote Windows: empacotar SoapySDR e SoapySDRPlay3, ou acessar a API SDRplay 3.x diretamente. A API em si continua instalada pelo usuário; conferir as licenças antes de distribuir qualquer parte. Avaliar Linux e macOS depois.
+  - [x] Separar no diagnóstico: SoapySDR ausente no programa, plugin ausente, API ou serviço SDRplay ausente, e receptor não conectado. Dizer o que fazer em cada caso.
+  - [x] Trocar `\\n` por `\n` e conferir a caixa nos 7 idiomas, com teste de regressão que recuse `\n` literal no texto.
   - [ ] Validar recepção com RSP real antes de dar como resolvido.
 - **Conferir com o usuário:** na foto, a sintonia mostra RF 144,475 MHz e SDR 244,475 MHz, com conversor externo de 100 MHz. Se ele não usa upconverter, precisa desligar essa opção para receber na frequência certa.
 - [ ] **Responder ao PY1MHZ** pedindo os dados que faltam e, depois da correção, avisar a versão que a contém.
@@ -202,14 +203,16 @@ Itens registrados pelo mantenedor. Implementar somente com solicitação de vers
 ### Gravar um período inteiro e reproduzir como se fosse ao vivo (registrado em 25/12/2026)
 > backlog versão pc, uma forma de se gravar um período para dar replay depois, mas não só o áudio, tudo e poder dar zoom, mudar frequencia, etc.. como se fosse ao vivo
 
+- **Estado:** implementado na v1.0.20 (PR #65) e no Android 0.12.0, com o mesmo formato de arquivo (WAV/RF64 com os trechos no próprio arquivo, sem dividir em partes). Testado com sinais sintéticos.
+- [ ] **Falta o aceite:** 1 h com RTL-SDR real.
 - **Pedido:** gravar o IQ de toda a faixa recebida, não só o áudio, e reabrir depois com o receptor completo: waterfall, zoom, troca de frequência e de modo, filtros, squelch e decodificadores.
 - **O que já existe (conferido no código da `main`, sem teste com RF real):** `Gravar IQ` salva a faixa inteira em WAV PCM16, e a fonte `Arquivo IQ` a reproduz em repetição, com VFO, modo e zoom livres dentro da largura gravada. `Voltar no tempo` guarda até 60 s em memória, com botões só para voltar 10 s, voltar 30 s e retornar ao vivo, e se perde ao fechar.
 - **O que falta:**
-  - [ ] Controles de reprodução: linha do tempo com horário original, pausa, salto para qualquer ponto e repetição opcional. Ao saltar, limpar o estado do DSP e dos decodificadores.
-  - [ ] Gravações longas: o WAV para em 4 GB, cerca de 15 min a 1,2 MS/s. Dividir em partes reproduzidas como uma só, ou usar um formato sem esse limite. Avaliar 8 bits por componente, como no `Voltar no tempo` (1 h a 1,2 MS/s: cerca de 17 GB em 16 bits e 8,6 GB em 8 bits).
-  - [ ] Metadados da sessão: início, taxa, ganho, PPM e cada mudança da frequência central. Hoje só o centro inicial fica no nome do arquivo, e mudar o centro durante a gravação deixa as frequências erradas no replay.
-  - [ ] Escrita em disco fora da thread de DSP, com estimativa de tamanho e tempo restante, aviso de disco cheio e registro de blocos perdidos.
-  - [ ] Salvar em arquivo o que está no buffer do `Voltar no tempo`.
+  - [x] Controles de reprodução: linha do tempo com horário original, pausa, salto para qualquer ponto e repetição opcional. Ao saltar, limpar o estado do DSP e dos decodificadores.
+  - [x] Gravações longas: o WAV para em 4 GB, cerca de 15 min a 1,2 MS/s. Dividir em partes reproduzidas como uma só, ou usar um formato sem esse limite. Avaliar 8 bits por componente, como no `Voltar no tempo` (1 h a 1,2 MS/s: cerca de 17 GB em 16 bits e 8,6 GB em 8 bits).
+  - [x] Metadados da sessão: início, taxa, ganho, PPM e cada mudança da frequência central. Hoje só o centro inicial fica no nome do arquivo, e mudar o centro durante a gravação deixa as frequências erradas no replay.
+  - [x] Escrita em disco fora da thread de DSP, com estimativa de tamanho e tempo restante, aviso de disco cheio e registro de blocos perdidos.
+  - [x] Salvar em arquivo o que está no buffer do `Voltar no tempo`.
 - **Limite:** no replay só dá para sintonizar dentro da faixa que o SDR recebia no momento da gravação; fora dela não há sinal gravado.
 - **Aceite:** gravar pelo menos 1 h com RTL-SDR real, com uma mudança de centro no meio; reabrir, saltar para um horário e ouvir dois sinais em frequências e modos diferentes, com frequências corretas e sem blocos perdidos.
 - **Android:** mesmo recurso registrado no `BACKLOG.md` de `alexpmr/sdr-android`.
