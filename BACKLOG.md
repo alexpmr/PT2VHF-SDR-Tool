@@ -11,9 +11,10 @@
 - [ ] **Varredura rápida de memórias e do FRS** (Android 0.9.0): canais próximos medidos juntos no mesmo espectro, cada um no seu modo e largura. `Varrer categoria` no PC sintoniza um canal por vez e depende do squelch.
 - [ ] **IQ antigo após trocar de trecho** (Android 0.9.0): descartar o que ainda estava na fila do dongle. Avaliar se o descarte de 2 linhas do scanner do PC basta com RTL-SDR real.
 - [ ] **WAV IQ em float de 32 bits e centro desconhecido** (Android 0.10.0): o app Android abre também WAV IQ em ponto flutuante e pergunta o centro quando ele não está no nome do arquivo. O PC só abre PCM e assume 100 MHz.
+- [ ] **AUTO que espera o sinal** (Android 0.11.0): sem sinal, repete a análise até ele aparecer. Não passa para CW em portadora sem modulação (repetidora calada ou portadora do dongle), não pula para o canal a 12,5 kHz e ignora o pico de DC. O PC analisa uma vez por sintonia, aceita sinais a até 15 kHz e trata portadora estreita como CW.
 
 ### Já existe no PC
-- [x] Modo AUTO, que detecta o modo do sinal sintonizado. Pedido para o Android em 25/12/2026, ainda aberto lá.
+- [x] Modo AUTO, que detecta o modo do sinal sintonizado (chegou ao Android na 0.11.0).
 - [x] Bandas de 433 MHz e 915 MHz, paletas e níveis automáticos do waterfall, zoom por pinça.
 - [x] Canais FRS prontos, no pacote `Rádio comunicador (FRS e PMR446)`.
 - [x] Scanner que para nos sinais e varre faixa personalizada.
