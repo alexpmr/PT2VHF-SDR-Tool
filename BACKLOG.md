@@ -10,11 +10,14 @@
 - [ ] **Portadoras fixas no scanner** (Android 0.9.0): aprender na primeira passagem as portadoras sem modulação, como as do próprio dongle, listá-las sem parar nelas e voltar a parar se surgir modulação. O PC tem bloqueio manual e tempo máximo no canal.
 - [ ] **Varredura rápida de memórias e do FRS** (Android 0.9.0): canais próximos medidos juntos no mesmo espectro, cada um no seu modo e largura. `Varrer categoria` no PC sintoniza um canal por vez e depende do squelch.
 - [ ] **IQ antigo após trocar de trecho** (Android 0.9.0): descartar o que ainda estava na fila do dongle. Avaliar se o descarte de 2 linhas do scanner do PC basta com RTL-SDR real.
+- [ ] **WAV IQ em float de 32 bits e centro desconhecido** (Android 0.10.0): o app Android abre também WAV IQ em ponto flutuante e pergunta o centro quando ele não está no nome do arquivo. O PC só abre PCM e assume 100 MHz.
 
 ### Já existe no PC
 - [x] Bandas de 433 MHz e 915 MHz, paletas e níveis automáticos do waterfall, zoom por pinça.
 - [x] Canais FRS prontos, no pacote `Rádio comunicador (FRS e PMR446)`.
 - [x] Scanner que para nos sinais e varre faixa personalizada.
+- [x] Gravação de áudio e IQ, WAV IQ em PCM, CSV do CHIRP, redução de ruído, notch, equalizador, APRS, DTMF e CTCSS (chegaram ao Android na 0.10.0).
+- [x] Data da versão ao lado do número: prevista para a 1.0.19 no PC, na 0.10.0 no Android.
 
 ## P1 — duplo clique no waterfall: sintonizar e centralizar (11/11/2026)
 - **Solicitação:** dois cliques sobre um ponto válido do waterfall devem **sintonizar o VFO naquela frequência e centralizar essa frequência na área visível**, mantendo o nível atual de zoom. Isso deve atualizar LCD, passband e marcadores sem mudar o modo nem alterar indevidamente a frequência central RF do dispositivo.
