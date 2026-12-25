@@ -24,8 +24,9 @@ def test_windows_frozen_modes_unchanged(tmp_path, monkeypatch):
     assert updater.install_kind(setup, frozen=True) == "installer"
 
 
-def test_native_unix_dialog_explains_manual_updates(qt_lifecycle, monkeypatch):
-    from PySide6.QtWidgets import QWidget, QPushButton, QMessageBox
+def test_native_unix_click_opens_the_official_download_page(qt_lifecycle, monkeypatch):
+    from PySide6.QtGui import QDesktopServices
+    from PySide6.QtWidgets import QWidget, QPushButton
     from pt2vhf.ui.assist_panels import UpdateController
 
     parent = QWidget()
@@ -33,13 +34,14 @@ def test_native_unix_dialog_explains_manual_updates(qt_lifecycle, monkeypatch):
     controller = UpdateController(parent, button)
     controller.kind = "manual"
     notice = []
-    monkeypatch.setattr(QMessageBox, "information",
-                        lambda *_args: notice.append(_args[-1]))
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: notice.append(url.toString()))
     item = updater.UpdateInfo("1.0.1", "", "", "https://www.pt2vhf.com/sdr",
                               {"name": "invalid-windows-exe"})
     try:
-        controller._on_checked(item, "", manual=True)
+        controller._on_checked(item, "", manual=False)
+        assert notice == []                     # a consulta automática só avisa no botão
+        controller.on_button()
         assert "manual" in button.text()
-        assert notice and "Linux/macOS" in notice[0]
+        assert notice == ["https://www.pt2vhf.com/sdr"]
     finally:
         parent.close()

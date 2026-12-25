@@ -1,5 +1,14 @@
 # Backlog — PT2VHF SDR Tool
 
+## P0 — Atualização automática no padrão do Sat Tool (pedido 25/12/2026) — v1.0.19
+- **Origem:** pedido do mantenedor de 25/12/2026, com o PT2VHF Sat Tool v1.10.2 como referência, e pedido de versão nova no mesmo dia. Base: `release/stable-v1.0.18-am-nr-zoom-20261215`.
+- **Nomes:** AppMutex `PT2VHF_SDR_Tool_Running`, atualizador `PT2VHF_SDR_Tool_Updater`, canal `PT2VHF_SDR_Tool_Instance`; em `%TEMP%`: `PT2VHF-SDR-Tool-update-helper.log`, `-update-helper.out`, `-update-pending.json`, `-update-result.txt` e `-setup.log`; produto `sdr`; `win-setup-x64` e `win-portable-x64`.
+- [x] Consulta, botão, modo automático, download, atualizador externo, instalador `/OTA`, instância única e renomeação do portátil.
+- [x] Publicação por `scripts/publish_sdr_to_site.py`: Setup e Portable em partes no site. **A partir da 1.0.19 os pacotes Windows não podem mais usar `delivery: github-release`:** o atualizador recusa redirecionamentos.
+- [x] CI Windows: atualizador simulado, programa real instalado, cópia aberta com dois atualizadores, atualizador da v1.0.18 com o Setup novo e pacote ausente.
+- [ ] Mantenedor: conferir a atualização 1.0.18 → 1.0.19 num Windows de uso, com o SDR ligado, e a seguinte já pelo atualizador novo.
+- [ ] Mantenedor: cadastrar o segredo `SITE_DEPLOY_TOKEN` neste repositório para o workflow `publish-site.yml` publicar sozinho.
+
 ## P2 — ISM 433/868 MHz via rtl_433 e alerta de jammer, estilo BlueWatch 2.0 (pedido 04/12/2026)
 - Estado: **implementado e testado sem RF**, entra na v1.0.12 junto com Apoie o projeto (PR #43 → stable `release/stable-v1.0.12-apoie-ism-20261205`). Não homologado com RF real.
 - Escopo: somente recepção, mesmo SDR, um modo por vez. LoRa (Meshtastic/MeshCore/LoRaWAN), ESP32/Wi-Fi e Remote ID ficam fora (exigem outro hardware).

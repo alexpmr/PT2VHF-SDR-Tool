@@ -93,9 +93,9 @@ def test_ps_helper_has_ack_and_bounded_wait():
               "scripts/apply-update.ps1").read_text(encoding="utf-8")
     assert "$ReadyFile" in source
     assert "Set-Content -LiteralPath $ReadyFile -Value 'READY'" in source
-    assert "Wait-Exit @($WaitPid) 25" in source
+    assert "Wait-Exit (@($WaitPid) + $children) 90" in source
     assert "'/SILENT'" in source and "'/VERYSILENT'" not in source
-    assert "PT2VHF-SDR-Tool-ota-helper.log" in source
+    assert "PT2VHF-SDR-Tool-update-helper.log" in source
 
 
 def test_shutdown_watchdog_is_not_based_on_stopped_qt_timer():
@@ -103,7 +103,7 @@ def test_shutdown_watchdog_is_not_based_on_stopped_qt_timer():
               "pt2vhf/ui/main_window.py").read_text(encoding="utf-8")
     idx = source.index("    def quit_for_update(self):")
     chunk = source[idx:idx + 900]
-    assert "threading.Timer(20.0, lambda: os._exit(0))" in chunk
+    assert "threading.Timer(8.0, lambda: os._exit(0))" in chunk
     assert "QTimer.singleShot(8000" not in chunk
 
 
@@ -111,9 +111,16 @@ def test_ui_only_closes_after_helper_ack(qt_lifecycle, monkeypatch):
     from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton, QWidget
     from pt2vhf.ui.assist_panels import UpdateController
 
+    class Cfg(dict):
+        def save(self):
+            pass
+
+    monkeypatch.setattr(updater, "mark_update_pending", lambda version: called.append(version))
     parent = QWidget()
+    parent.cfg = Cfg()
     button = QPushButton(parent)
     controller = UpdateController(parent, button)
+    controller.available = updater.UpdateInfo("9.9.9", "", "", "", {})
     called = []
     messages = []
     controller.win.quit_for_update = lambda: called.append("quit")
@@ -124,7 +131,8 @@ def test_ui_only_closes_after_helper_ack(qt_lifecycle, monkeypatch):
         assert called == []
         assert messages and "PowerShell failed" in messages[0]
         controller._on_helper_ack("")
-        assert called == ["quit"]
+        assert called == ["9.9.9", "quit"]      # a pendência é anotada antes de fechar
+        assert parent.cfg["update_failed"]["version"] == "9.9.9"
     finally:
         parent.close()
 

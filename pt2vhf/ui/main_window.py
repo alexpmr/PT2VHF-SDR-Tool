@@ -819,7 +819,10 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(12_000, lambda: self.updates.check(manual=False))
         self._update_timer = QTimer(self)
         self._update_timer.timeout.connect(lambda: self.updates.check(manual=False))
-        self._update_timer.start(6 * 3600 * 1000)
+        self._update_timer.start(self._update_interval_ms())
+        # Depois de uma atualização, o resultado não espera o splash fechar.
+        if not os.environ.get("PT2VHF_NO_STARTUP_DIALOGS"):
+            QTimer.singleShot(2500, self.updates.show_last_result)
 
         # atalhos (estilo KiwiSDR / SDR#)
         for keys, fn in (
@@ -1803,6 +1806,9 @@ class MainWindow(QMainWindow):
         # atualização anterior (se houver) só aparece depois que o splash fecha.
         show_welcome(self, on_close=lambda: self.updates.show_last_result())
 
+    def _update_interval_ms(self) -> int:
+        return max(5, int(self.cfg.get("version_check_minutes", 15))) * 60_000
+
     def operation_busy(self) -> str:
         """Motivo para adiar a atualização automática, ou '' se o programa está livre."""
         e = self.engine
@@ -1816,6 +1822,8 @@ class MainWindow(QMainWindow):
             return "varredura de memórias"
         if e.replay_pos is not None:
             return "reproduzindo (voltar no tempo)"
+        if self.sonde_worker is not None or self.live_worker is not None:
+            return "decodificador em uso"
         from PySide6.QtWidgets import QApplication
         if QApplication.activeModalWidget() is not None:
             return "janela de diálogo aberta"
@@ -1832,7 +1840,7 @@ class MainWindow(QMainWindow):
         # A daemon OS timer runs independently of Qt and only after the OTA
         # helper has confirmed it started.
         import threading
-        watchdog = threading.Timer(20.0, lambda: os._exit(0))
+        watchdog = threading.Timer(8.0, lambda: os._exit(0))
         watchdog.daemon = True
         watchdog.start()
         self.close()
@@ -2043,6 +2051,8 @@ class MainWindow(QMainWindow):
             self._set_auto_tune(bool(value))
         elif key == "my_locator":
             self.dec_panel.locator.setText(value)
+        elif key == "version_check_minutes":
+            self._update_timer.start(self._update_interval_ms())
         self.cfg.save()
 
     def _web_apply(self):

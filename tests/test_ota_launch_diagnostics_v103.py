@@ -51,8 +51,8 @@ def test_no_detached_process_and_redirected_stderr(tmp_path, monkeypatch):
     assert not kw["creationflags"] & updater.subprocess.DETACHED_PROCESS
     assert kw["stderr"] == updater.subprocess.STDOUT
     assert kw["stdin"] == updater.subprocess.DEVNULL
-    assert "PT2VHF-SDR-Tool-ota-launch.log" in kw["stdout"].name
-    assert (tmp_path / "PT2VHF-SDR-Tool-ota-launch.log").exists()
+    assert "PT2VHF-SDR-Tool-update-helper.out" in kw["stdout"].name
+    assert (tmp_path / "PT2VHF-SDR-Tool-update-helper.out").exists()
 
 
 def test_exited_helper_always_leaves_launch_log_and_error_code(tmp_path, monkeypatch):
@@ -65,8 +65,8 @@ def test_exited_helper_always_leaves_launch_log_and_error_code(tmp_path, monkeyp
     monkeypatch.setattr(updater.subprocess, "Popen", lambda *args, **kw: Exited())
     with pytest.raises(updater.UpdateError, match="código 17") as ex:
         updater.apply(pkg, "installer", "1.0.3")
-    assert "PT2VHF-SDR-Tool-ota-launch.log" in str(ex.value)
-    text = (tmp_path / "PT2VHF-SDR-Tool-ota-launch.log").read_text(encoding="utf-8")
+    assert "PT2VHF-SDR-Tool-update-helper.out" in str(ex.value)
+    text = (tmp_path / "PT2VHF-SDR-Tool-update-helper.out").read_text(encoding="utf-8")
     assert "mode=installer" in text
     assert "powershell=" in text
 
@@ -124,4 +124,4 @@ def test_powershell_script_has_probe_guard_before_install():
     assert probe < installer
     assert "Set-Content -LiteralPath $ReadyFile -Value 'READY'" in src
     assert "exit 0" in src
-    assert "PT2VHF-SDR-Tool-ota-helper.log" in src
+    assert "PT2VHF-SDR-Tool-update-helper.log" in src

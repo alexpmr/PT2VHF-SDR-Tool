@@ -56,6 +56,86 @@ Name: "{group}\PT2VHF SDR Tool"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\PT2VHF SDR Tool"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\_internal\drivers\wdi-simple.exe"; Parameters: "-n ""RTL2832U (PT2VHF SDR Tool)"" -m Realtek -v 0x0BDA -p 0x2838 -i 0 -t 0 -f rtlsdr_2838_pt2vhf.inf -d ""{tmp}\rtlsdr"" --stealth-cert -s -o 60000"; StatusMsg: "Preparando driver do RTL-SDR (WinUSB)..."; Flags: runhidden waituntilterminated skipifdoesntexist; Tasks: rtlsdr; Check: not WizardSilent
-Filename: "{app}\_internal\drivers\wdi-simple.exe"; Parameters: "-n ""RTL2832U (PT2VHF SDR Tool)"" -m Realtek -v 0x0BDA -p 0x2832 -i 0 -t 0 -f rtlsdr_2832_pt2vhf.inf -d ""{tmp}\rtlsdr"" --stealth-cert -s -o 60000"; Flags: runhidden waituntilterminated skipifdoesntexist; Tasks: rtlsdr; Check: not WizardSilent
+Filename: "{app}\_internal\drivers\wdi-simple.exe"; Parameters: "-n ""RTL2832U (PT2VHF SDR Tool)"" -m Realtek -v 0x0BDA -p 0x2838 -i 0 -t 0 -f rtlsdr_2838_pt2vhf.inf -d ""{tmp}\rtlsdr"" --stealth-cert -s -o 60000"; StatusMsg: "Preparando driver do RTL-SDR (WinUSB)..."; Flags: runhidden waituntilterminated skipifdoesntexist; Tasks: rtlsdr; Check: not WizardSilent and not IsOta
+Filename: "{app}\_internal\drivers\wdi-simple.exe"; Parameters: "-n ""RTL2832U (PT2VHF SDR Tool)"" -m Realtek -v 0x0BDA -p 0x2832 -i 0 -t 0 -f rtlsdr_2832_pt2vhf.inf -d ""{tmp}\rtlsdr"" --stealth-cert -s -o 60000"; Flags: runhidden waituntilterminated skipifdoesntexist; Tasks: rtlsdr; Check: not WizardSilent and not IsOta
 Filename: "{app}\{#AppExe}"; Description: "Executar PT2VHF SDR Tool"; Flags: nowait postinstall skipifsilent
+; OTA: o Setup abre o programa novo; o atualizador só abre se isto falhar.
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: IsOta
+
+[Code]
+const
+  AppMutexName = 'PT2VHF_SDR_Tool_Running';
+
+// Atualização automática (apply-update.ps1): sem etapas interativas e com reabertura pelo Setup.
+function IsOta(): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/OTA') = 0 then
+      Result := True;
+end;
+
+// O atualizador até a v1.0.18 não passa /OTA, mas sempre usa este nome de log. Ele mesmo reabre o programa.
+function IsLegacyOta(): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if Pos('PT2VHF-SDR-Tool-setup.log', ParamStr(I)) > 0 then
+      Result := True;
+end;
+
+function WaitAppClosed(Seconds: Integer): Boolean;
+var
+  I: Integer;
+begin
+  for I := 1 to Seconds * 2 do
+  begin
+    if not CheckForMutexes(AppMutexName) then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Sleep(500);
+  end;
+  Result := not CheckForMutexes(AppMutexName);
+end;
+
+// Somente PT2VHF-SDR-Tool*.exe, nunca o próprio Setup nem outros programas PT2VHF.
+procedure CloseOtherCopies(Force: Boolean);
+var
+  Action: String;
+  Code: Integer;
+begin
+  if Force then
+    Action := 'Stop-Process -Id $_.Id -Force'
+  else
+    Action := '[void]$_.CloseMainWindow()';
+  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+    '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-Process | Where-Object { ' +
+    '$_.ProcessName -like ''PT2VHF-SDR-Tool*'' -and $_.ProcessName -notlike ''*Setup*'' } | ' +
+    'ForEach-Object { ' + Action + ' }"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+// Roda ANTES da checagem do AppMutex: em /SUPPRESSMSGBOXES, uma cópia aberta faria o Inno cancelar (código 1).
+function InitializeSetup(): Boolean;
+begin
+  Result := True;
+  if not (IsOta or IsLegacyOta) then
+    Exit;
+  if not WaitAppClosed(15) then
+  begin
+    Log('OTA: ainda ha copias do programa abertas; pedindo para fecharem');
+    CloseOtherCopies(False);
+    if not WaitAppClosed(20) then
+    begin
+      Log('OTA: encerrando as copias que nao fecharam');
+      CloseOtherCopies(True);
+      WaitAppClosed(10);
+    end;
+  end;
+end;

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.19] — 2026-12-25 — Atualização automática no padrão do Sat Tool
+### Atualização
+- Consulta ao abrir (12 s) e a cada 15 min, com intervalo ajustável em Configurações. O botão do topo mostra Verificando, Última versão, Nova versão · instalar, a porcentagem do download ou a falha; clicar nele já instala.
+- Instalação automática ligada por padrão, adiada durante gravação, varredura, reprodução, decodificador em uso ou diálogo aberto. Depois de uma falha, a mesma versão só é tentada sozinha após 6 h.
+- Manifesto e pacotes somente de `https://www.pt2vhf.com/downloads/sdr-tool/`, sem redirecionamento, com nome exato da edição, tamanho e SHA-256 obrigatórios.
+- Atualizador externo: um por vez, espera o programa e só os processos filhos dele, repete o Setup uma vez nos códigos 1 e 5, explica o código do instalador e sempre reabre o programa. A abertura seguinte mostra o resultado ou as últimas linhas do registro.
+- Instalador: com `/OTA` fecha cópias que sobraram antes da checagem de programa aberto, não roda a etapa do driver e reabre o programa. Também fecha as cópias quando é chamado pelo atualizador das versões até a 1.0.18.
+- EXE portátil: passa a ter a versão nova no nome depois de atualizado.
+- Linux e macOS: o botão de versão abre a página oficial de download.
+### Programa
+- Uma cópia só por usuário: abrir de novo traz a janela aberta para a frente.
+### Pendências
+- Atualização de ponta a ponta num Windows de usuário, com o SDR ligado.
+
 ## [1.0.18] — 2026-12-15 — AM mais limpo, NR que funciona e zoom por pinça estável
 ### Áudio
 - AM: o AGC agora segue o nível da portadora (como num receptor AM clássico) em vez dos picos da modulação. O chiado não sobe mais nas pausas da fala, e o fading lento é compensado. Velocidade do AGC: Rápido/Médio/Lento = 50/150/400 ms. Com AGC desligado vale o ganho manual, como antes.

@@ -111,11 +111,11 @@ def test_updater_check_download_and_integrity(tmp_path, monkeypatch):
 
         def do_GET(self):
             if self.path.startswith("/update.php"):
-                assert "product=sdr" in self.path and "kind=installer" in self.path
-                assert self.headers["User-Agent"].startswith("PT2VHF-SDR-Tool/")
-                body = json.dumps({"schema": 1, "product": "sdr", "status": "available", "version": "9.9.9",
+                assert self.path.endswith("?product=sdr")
+                assert self.headers["User-Agent"].startswith("PT2VHF-SDR-Tool-updater")
+                body = json.dumps({"schema": 1, "source": updater.ORIGIN, "product": "sdr", "status": "available", "version": "9.9.9",
                                    "date": "2026-11-07", "notes": "teste", "page": "https://www.pt2vhf.com/sdr",
-                                   "files": [{"kind": "installer", "name": "PT2VHF-SDR-Tool-9.9.9-win-x64-setup.exe",
+                                   "files": [{"kind": "installer", "name": "PT2VHF-SDR-Tool-v9.9.9-Win11-x64-Setup.exe",
                                               "url": f"http://127.0.0.1:{port}/f.exe", "size": len(payload),
                                               "sha256": state["sha"]}]}).encode()
             else:
@@ -141,7 +141,7 @@ def test_updater_check_download_and_integrity(tmp_path, monkeypatch):
         raise AssertionError("deveria falhar")
     except updater.UpdateError:
         pass
-    assert not (tmp_path / "PT2VHF-SDR-Tool-9.9.9-win-x64-setup.exe").exists() or \
-        (tmp_path / "PT2VHF-SDR-Tool-9.9.9-win-x64-setup.exe").read_bytes() == payload
+    assert not (tmp_path / "PT2VHF-SDR-Tool-v9.9.9-Win11-x64-Setup.exe").exists() or \
+        (tmp_path / "PT2VHF-SDR-Tool-v9.9.9-Win11-x64-Setup.exe").read_bytes() == payload
     srv.shutdown()
     assert updater.is_newer("0.10.0", "0.9.9") and not updater.is_newer("0.2.0", "0.3.0")

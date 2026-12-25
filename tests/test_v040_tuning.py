@@ -59,11 +59,12 @@ def test_updater_select_and_kind(tmp_path):
     from pathlib import Path
 
     from pt2vhf import updater
-    m = {"schema": 1, "product": "sdr", "status": "available", "version": "9.0.0", "notes": "n",
+    m = {"schema": 1, "product": "sdr", "source": updater.ORIGIN, "status": "available", "version": "9.0.0", "notes": "n",
          "files": [{"kind": "portable", "name": "PT2VHF-SDR-Tool-v9.0.0-Win11-x64-Portable.exe",
                     "url": "https://www.pt2vhf.com/downloads/sdr-tool/PT2VHF-SDR-Tool-v9.0.0-Win11-x64-Portable.exe",
                     "size": 100, "sha256": "a" * 64},
-                   {"kind": "installer", "name": "x.exe", "url": "https://evil.example/x.exe", "size": 100,
+                   {"kind": "installer", "name": "PT2VHF-SDR-Tool-v9.0.0-Win11-x64-Setup.exe",
+                    "url": "https://evil.example/PT2VHF-SDR-Tool-v9.0.0-Win11-x64-Setup.exe", "size": 100,
                     "sha256": "a" * 64}]}
     assert updater.select_update(m, "portable").file["kind"] == "portable"
     assert updater.select_update(m, "installer").file is None      # fora do www.pt2vhf.com: recusado

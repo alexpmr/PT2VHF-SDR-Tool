@@ -80,7 +80,7 @@ def test_ota_probe_result_includes_log_and_no_install_warning(qt_lifecycle, monk
         ctrl._probe_running = True
         ctrl._on_probe_finished(True, "READY")
         assert not ctrl._probe_running
-        assert "PT2VHF-SDR-Tool-ota-launch.log" in notices[-1]
+        assert "PT2VHF-SDR-Tool-update-helper.out" in notices[-1]
         assert "não instala versões" in notices[-1]
     finally:
         parent.close()
