@@ -189,7 +189,7 @@ Itens registrados pelo mantenedor. Implementar somente com solicitação de vers
 > backlog versão pc, uma forma de se gravar um período para dar replay depois, mas não só o áudio, tudo e poder dar zoom, mudar frequencia, etc.. como se fosse ao vivo
 
 - **Pedido:** gravar o IQ de toda a faixa recebida, não só o áudio, e reabrir depois com o receptor completo: waterfall, zoom, troca de frequência e de modo, filtros, squelch e decodificadores.
-- **O que já existe (conferido no código da `main`, sem teste com RF real):** `Gravar IQ` salva a faixa inteira em WAV PCM16, e a fonte `Arquivo IQ` a reproduz em repetição, com VFO, modo e zoom livres dentro da largura gravada. `Voltar no tempo` guarda até 60 s em memória, com avanço e retorno só por botões, e se perde ao fechar.
+- **O que já existe (conferido no código da `main`, sem teste com RF real):** `Gravar IQ` salva a faixa inteira em WAV PCM16, e a fonte `Arquivo IQ` a reproduz em repetição, com VFO, modo e zoom livres dentro da largura gravada. `Voltar no tempo` guarda até 60 s em memória, com botões só para voltar 10 s, voltar 30 s e retornar ao vivo, e se perde ao fechar.
 - **O que falta:**
   - [ ] Controles de reprodução: linha do tempo com horário original, pausa, salto para qualquer ponto e repetição opcional. Ao saltar, limpar o estado do DSP e dos decodificadores.
   - [ ] Gravações longas: o WAV para em 4 GB, cerca de 15 min a 1,2 MS/s. Dividir em partes reproduzidas como uma só, ou usar um formato sem esse limite. Avaliar 8 bits por componente, como no `Voltar no tempo` (1 h a 1,2 MS/s: cerca de 17 GB em 16 bits e 8,6 GB em 8 bits).
