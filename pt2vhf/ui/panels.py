@@ -348,7 +348,7 @@ class ReceiverPanel(QWidget):
         return summary
 
     def _browse(self):
-        p, _ = QFileDialog.getOpenFileName(self, "Abrir gravação IQ", "", "WAV IQ (*.wav)")
+        p, _ = QFileDialog.getOpenFileName(self, "Abrir gravação IQ", str(self.cfg.get("recordings_dir", "")), "WAV IQ (*.wav)")
         if p:
             self.file_edit.setText(p)
 
@@ -584,6 +584,7 @@ class AudioPanel(QWidget):
     eqChanged = Signal(bool, list)
     recordAudio = Signal(bool)
     recordIQ = Signal(bool)
+    iqBitsChanged = Signal(int)
     deviceChanged = Signal(object)
 
     def __init__(self, cfg, parent=None):
@@ -713,6 +714,16 @@ class AudioPanel(QWidget):
         rr.addWidget(self.rec_audio)
         rr.addWidget(self.rec_iq)
         f.addRow(rr)
+        self.rec_status = QLabel()
+        self.rec_status.setWordWrap(True)
+        self.rec_status.setObjectName("infoLabel")
+        f.addRow(self.rec_status)
+        self.iq_bits = QComboBox()
+        self.iq_bits.addItem("16 bits (máxima qualidade)", 16)
+        self.iq_bits.addItem("8 bits (metade do tamanho)", 8)
+        self.iq_bits.setCurrentIndex(max(0, self.iq_bits.findData(int(cfg.get("iq_bits", 16)))))
+        self.iq_bits.setToolTip("RTL-SDR entrega 8 bits: nele, 8 bits perde pouco. Vale para a próxima gravação.")
+        f.addRow("Gravação IQ:", self.iq_bits)
         self.vox = QCheckBox("VOX: gravar só quando houver transmissão")
         self.vox.setToolTip("Grava apenas enquanto o squelch estiver aberto (com 0,5 s antes, para não cortar a fala)")
         f.addRow(self.vox)
@@ -746,6 +757,7 @@ class AudioPanel(QWidget):
         self.eq_preset.currentTextChanged.connect(lambda _n: self._preset(self.eq_preset.currentText()))
         self.rec_audio.toggled.connect(self.recordAudio)
         self.rec_iq.toggled.connect(self.recordIQ)
+        self.iq_bits.currentIndexChanged.connect(lambda _: self.iqBitsChanged.emit(int(self.iq_bits.currentData())))
         self.device.currentIndexChanged.connect(lambda _: self.deviceChanged.emit(self.device.currentData()))
         self._sq(self.squelch.value(), emit=False)
         _compact(self)

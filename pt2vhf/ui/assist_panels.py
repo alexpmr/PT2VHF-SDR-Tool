@@ -62,6 +62,7 @@ class TimeShiftBox(QGroupBox):
     bufferChanged = Signal(float)
     replayRequested = Signal(float)
     liveRequested = Signal()
+    saveRequested = Signal()
 
     def __init__(self, seconds: float, parent=None):
         super().__init__("Voltar no tempo", parent)
@@ -83,6 +84,10 @@ class TimeShiftBox(QGroupBox):
         self.status = QLabel("Ao vivo")
         self.status.setObjectName("infoLabel")
         lay.addWidget(self.status, 2, 0, 1, 4)
+        self.save = QPushButton("Salvar em arquivo")
+        self.save.setToolTip("Grava em disco tudo o que está no buffer, para abrir depois em Arquivo IQ")
+        self.save.clicked.connect(self.saveRequested)
+        lay.addWidget(self.save, 3, 0, 1, 4)
         self.size.currentIndexChanged.connect(lambda _: self.bufferChanged.emit(float(self.size.currentData())))
         self.b10.clicked.connect(lambda: self.replayRequested.emit(10.0))
         self.b30.clicked.connect(lambda: self.replayRequested.emit(30.0))

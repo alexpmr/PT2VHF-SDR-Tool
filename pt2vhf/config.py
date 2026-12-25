@@ -94,6 +94,8 @@ DEFAULTS = {
     "scan_dwell_ms": 150,
     "scan_resume_s": 3.0,
     "timeshift_s": 20,
+    "iq_bits": 16,               # gravação IQ: 16 ou 8 bits por componente
+    "iq_loop": True,             # Arquivo IQ: repetir ao chegar ao fim
     "check_updates": True,  # liga/desliga a busca automática de versão nova
     "version_check_minutes": 15,
     "auto_update": True,    # ao achar versão nova: instala sozinho (True) ou pergunta

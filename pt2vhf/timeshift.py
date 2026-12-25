@@ -52,6 +52,10 @@ class TimeShiftBuffer:
         while len(self._centers) > 1 and self._centers[1][0] <= oldest:
             self._centers.pop(0)
 
+    def clear(self):
+        self.written = 0
+        self._centers = []
+
     def oldest(self) -> int:
         return max(0, self.written - self.capacity)
 
@@ -66,6 +70,17 @@ class TimeShiftBuffer:
         raw = np.concatenate((self._buf[i:i + first], self._buf[:n - first])) if first < n else self._buf[i:i + n]
         iq = (raw[:, 0].astype(np.float32) + 1j * raw[:, 1].astype(np.float32)) / self.scale
         return iq.astype(np.complex64), self.center_at(pos)
+
+    def read_raw(self, pos: int, n: int) -> np.ndarray | None:
+        """Cópia das amostras int8 (I, Q) a partir de `pos`, sem conversão."""
+        n = min(n, self.written - pos)
+        if n <= 0 or pos < self.oldest():
+            return None
+        return self._buf[(pos + np.arange(n)) % self.capacity]
+
+    def centers(self) -> list[tuple[int, float]]:
+        """Trechos (posição absoluta inicial, frequência central) ainda no buffer."""
+        return list(self._centers)
 
     def center_at(self, pos: int) -> float:
         c = self._centers[0][1] if self._centers else 0.0

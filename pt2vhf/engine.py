@@ -24,6 +24,7 @@ from .decoders.tones import CTCSSDetector, DTMFDecoder
 from .dsp.zoom import ZoomSpectrum, zoom_needed
 from .dsp.receiver import AUDIO_RATE, Receiver, compute_spectrum
 from .sources.base import IQSource, SourceError
+from .iq_session import SessionRecorder, save_timeshift
 from .timeshift import TimeShiftBuffer
 
 log = logging.getLogger(__name__)
@@ -81,7 +82,9 @@ class Engine:
         self._running = False
         self._wf_acc = 0.0
         self._audio_rec: WavRecorder | None = None
-        self._iq_rec: WavRecorder | None = None
+        self._iq_rec: SessionRecorder | None = None
+        self._iq_dropped = 0
+        self._play_center: float | None = None
         self._lock = threading.Lock()
         self.audio_tap = None  # callback opcional (testes)
         self._make_decoders()
@@ -133,6 +136,7 @@ class Engine:
         self.rx.passthrough = bool(getattr(source, "audio_passthrough", False))
         self._make_decoders()
         self.replay_pos = None
+        self._play_center = None
         self.timeshift = (TimeShiftBuffer(source.sample_rate, self.timeshift_seconds)
                           if self.timeshift_seconds > 0 else None)
         for ex in self.extras:  # recria na taxa da nova fonte, preservando modo e volume
@@ -337,18 +341,39 @@ class Engine:
                 self._audio_rec.close()
                 self._audio_rec = None
 
-    def start_iq_recording(self, folder: str) -> Path:
+    def start_iq_recording(self, folder: str, bits: int = 16, info: dict | None = None) -> Path:
+        """Grava a faixa inteira, com horário e centro de cada trecho, para o replay completo."""
         name = datetime.now().strftime(f"PT2VHF_%Y%m%d_%H%M%S_{int(self.center_freq)}Hz_IQ.wav")
         p = Path(folder) / name
         with self._lock:
-            self._iq_rec = WavRecorder(p, self.sample_rate, 2)
+            self._iq_dropped = getattr(self.source, "dropped", 0)
+            self._iq_rec = SessionRecorder(
+                p, self.sample_rate, bits, info,
+                on_stop=lambda why: self.events.put(("iq_rec_stopped", why, time.time())))
         return p
 
     def stop_iq_recording(self):
         with self._lock:
-            if self._iq_rec:
-                self._iq_rec.close()
-                self._iq_rec = None
+            rec, self._iq_rec = self._iq_rec, None
+        if rec:
+            rec.close()  # fora do lock: a thread de DSP não espera o disco
+
+    def save_timeshift(self, folder: str, info: dict | None = None) -> Path | None:
+        """Salva o buffer do Voltar no tempo em outra thread; avisa por evento ao terminar."""
+        ts = self.timeshift
+        if ts is None or ts.written == 0:
+            return None
+        name = datetime.now().strftime(f"PT2VHF_%Y%m%d_%H%M%S_{int(ts.center_at(ts.written))}Hz_IQ.wav")
+        p = Path(folder) / name
+
+        def work():
+            try:
+                self.events.put(("timeshift_saved", (str(p), save_timeshift(ts, p, info)), time.time()))
+            except Exception as e:  # noqa: BLE001
+                log.exception("Falha ao salvar o buffer")
+                self.events.put(("timeshift_error", str(e), time.time()))
+        threading.Thread(target=work, name="timeshift-save", daemon=True).start()
+        return p
 
     @property
     def recording_audio(self):
@@ -358,24 +383,63 @@ class Engine:
     def recording_iq(self):
         return self._iq_rec is not None
 
+    @property
+    def iq_recorder(self) -> SessionRecorder | None:
+        return self._iq_rec
+
     # ----------------------------------------------------------- processamento
-    def process_block(self, blk: np.ndarray):
-        """Processa um bloco (também usado diretamente pelos testes)."""
-        rx, src = self.rx, self.source
+    def _run_commands(self):
         while True:
             try:
                 fn = self._cmds.get_nowait()
             except queue.Empty:
                 break
             try:
-                fn(rx)
+                fn(self.rx)
             except Exception as e:  # noqa: BLE001
                 log.exception("Comando falhou: %s", e)
 
+    def _follow_playback(self, src):
+        """Reprodução: limpa filtros e decodificadores após um salto e segue o centro gravado."""
+        if src.take_jump():
+            self._make_decoders()
+            for rx in (self.rx, *(ex.rx for ex in self.extras)):
+                rx._build_mode()
+            if self.timeshift is not None:
+                self.timeshift.clear()
+            if self.replay_pos is not None:
+                self.replay_pos = None
+                self.events.put(("replay_end", 0.0, time.time()))
+            self._zoom = None
+        if src.center_freq != self._play_center:
+            self._play_center = src.center_freq
+            self._retune(self.vfo)
+
+    def _feed_iq_recording(self, blk, src, rx):
+        rec = self._iq_rec
+        if rec is None:
+            return
+        if self.iq_vox and not rx.squelch.is_open and time.monotonic() >= self._iq_open_until:
+            rec.mark_gap()
+            return
+        dropped = getattr(src, "dropped", 0)
+        if dropped != self._iq_dropped:
+            self._iq_dropped = dropped
+            rec.mark_gap()
+        when = getattr(src, "block_time", None) or time.time() - len(blk) / src.sample_rate
+        rec.feed(blk, src.center_freq, when)
+
+    def process_block(self, blk: np.ndarray):
+        """Processa um bloco (também usado diretamente pelos testes)."""
+        rx, src = self.rx, self.source
+        self._run_commands()
+        playback = getattr(src, "is_playback", False)
+        if playback:
+            self._follow_playback(src)
+
         blk = blk - np.mean(blk)  # remove DC (pico central do RTL-SDR)
         with self._lock:
-            if self._iq_rec and (not self.iq_vox or rx.squelch.is_open or time.monotonic() < self._iq_open_until):
-                self._iq_rec.write(blk)
+            self._feed_iq_recording(blk, src, rx)
 
         fs = src.sample_rate
         for listener in tuple(self.iq_listeners):
@@ -418,6 +482,11 @@ class Engine:
         audio, raw = rx.process(rx_in)
         if live_offset is not None:
             self._retune(self.vfo)
+        # Na gravação não há sinal fora da faixa que o SDR recebia naquele momento.
+        in_band = not playback or abs(self.vfo - center) <= fs / 2 * 0.95
+        self.status["out_of_band"] = not in_band
+        if not in_band:
+            audio, raw = np.zeros_like(audio), np.zeros_like(raw)
 
         cap = self._capture
         if cap is not None and len(rx.last_if):
@@ -446,7 +515,7 @@ class Engine:
         if self.decoders_enabled.get("ctcss"):
             tone = self.ctcss.process(raw) if fm_audio else None
             self.status["ctcss"] = tone
-        tone_ok = True
+        tone_ok = in_band
         if self.tone_squelch and fm_audio:
             tone = self.status.get("ctcss")
             if tone is None or abs(tone - self.tone_squelch) > 1.0:
@@ -488,6 +557,7 @@ class Engine:
                 if self.source and not self.source._running:
                     self.events.put(("error", "A fonte de sinal parou.", time.time()))
                     break
+                self._run_commands()  # reprodução em pausa: a sintonia continua respondendo
                 continue
             t0 = time.perf_counter()
             try:
