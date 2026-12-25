@@ -13,6 +13,7 @@
 - [ ] **WAV IQ em float de 32 bits e centro desconhecido** (Android 0.10.0): o app Android abre também WAV IQ em ponto flutuante e pergunta o centro quando ele não está no nome do arquivo. O PC só abre PCM e assume 100 MHz.
 
 ### Já existe no PC
+- [x] Modo AUTO, que detecta o modo do sinal sintonizado. Pedido para o Android em 25/12/2026, ainda aberto lá.
 - [x] Bandas de 433 MHz e 915 MHz, paletas e níveis automáticos do waterfall, zoom por pinça.
 - [x] Canais FRS prontos, no pacote `Rádio comunicador (FRS e PMR446)`.
 - [x] Scanner que para nos sinais e varre faixa personalizada.
