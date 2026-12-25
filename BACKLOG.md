@@ -185,6 +185,20 @@ Itens registrados pelo mantenedor. Implementar somente com solicitação de vers
 > decodificadores avançados, radiossondas e internacionalização integral.
 > Os detalhamentos abaixo permanecem como backlog até validação completa.
 
+### SDRplay RSP não detectado no Windows e "\n\n" literal no Diagnóstico RSP (25/12/2026)
+- **Relato:** PY1MHZ, por foto da tela encaminhada pelo mantenedor em 25/12/2026. Com a fonte `SDRplay / MSi-SDR (RSP)`, a lista mostra "(Nenhum RSP detectado — SDRplay API ou Mirics)" e o botão Diagnóstico RSP responde "Nenhum backend RSP/Mirics encontrado pelo SoapySDR". A caixa exibe `\n\n` escrito no texto, no lugar das quebras de linha.
+- **Não informado:** modelo do RSP, versão do SDR Tool (cortada na foto), versão do Windows, se a API SDRplay está instalada e se o receptor funciona em outro programa (SDRuno, SDRconnect, SDR++).
+- **Causa da detecção (conferida no código da v1.0.19, sem teste com RSP real):** o RSP só é procurado pelo módulo Python `SoapySDR` (`pt2vhf/sources/mirics.py`), e nem o SoapySDR nem o SoapySDRPlay3 são instalados ou empacotados no build (`pt2vhf.spec`, `packaging/`, workflows, requisitos). No instalador e no portátil a importação falha, `_enumerate` devolve lista vazia sem avisar, e nenhum RSP deve aparecer, mesmo com a API SDRplay instalada. A mensagem atribui o problema às dependências do usuário e manda usar `SoapySDRUtil`, que também não vem no pacote.
+- **Causa do `\n\n` (confirmada no código):** `show_rsp_diagnostics`, em `pt2vhf/ui/panels.py`, usa `\\n` nas strings em vez de `\n`, nos dois casos (com e sem receptor encontrado).
+- **Resolver:**
+  - [ ] Fazer o RSP funcionar no pacote Windows: empacotar SoapySDR e SoapySDRPlay3, ou acessar a API SDRplay 3.x diretamente. A API em si continua instalada pelo usuário; conferir as licenças antes de distribuir qualquer parte. Avaliar Linux e macOS depois.
+  - [ ] Separar no diagnóstico: SoapySDR ausente no programa, plugin ausente, API ou serviço SDRplay ausente, e receptor não conectado. Dizer o que fazer em cada caso.
+  - [ ] Trocar `\\n` por `\n` e conferir a caixa nos 7 idiomas, com teste de regressão que recuse `\n` literal no texto.
+  - [ ] Validar recepção com RSP real antes de dar como resolvido.
+- **Conferir com o usuário:** na foto, a sintonia mostra RF 144,475 MHz e SDR 244,475 MHz, com conversor externo de 100 MHz. Se ele não usa upconverter, precisa desligar essa opção para receber na frequência certa.
+- [ ] **Responder ao PY1MHZ** pedindo os dados que faltam e, depois da correção, avisar a versão que a contém.
+- **Android:** não se aplica. É defeito da versão PC, e o app Android só usa RTL-SDR no USB.
+
 ### NR com pouca variação no slider e passa-baixa de AF sem efeito audível no macOS (1.0.18) — 19/12/2026
 - **Relato:** Otto (Mau PuraVida), RTL-SDR Blog V4, macOS 27.0.1, SDR Tool 1.0.18. Refez o teste em AM numa estação internacional com as configurações corretas (vídeo InternationalStationTest_AM, na pasta 1.0.18 do Google Drive dele). Com as configurações padrão, o áudio do SDR Tool e o do OnAir soam praticamente iguais nas mesmas estações. O NR ajuda, mas mover o slider de um extremo ao outro quase não muda o resultado. O filtro Neural Voice ajuda, um pouco melhor que o NR comum. Os filtros passa-baixa de AF parecem não fazer diferença (ele diz não conhecer bem esses filtros).
 - **Causa provável:** a faixa do slider do NR está estreita ou não chega ao estágio de redução em AM; os passa-baixa de AF podem não estar sendo aplicados em AM, ou as frequências de corte ficam acima da banda de áudio útil com filtro de 6 kHz.
