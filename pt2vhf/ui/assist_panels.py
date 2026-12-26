@@ -2,6 +2,7 @@
 e atualização pelo site oficial."""
 from __future__ import annotations
 
+import os
 import threading
 import time
 
@@ -61,6 +62,7 @@ class TimeShiftBox(QGroupBox):
     bufferChanged = Signal(float)
     replayRequested = Signal(float)
     liveRequested = Signal()
+    saveRequested = Signal()
 
     def __init__(self, seconds: float, parent=None):
         super().__init__("Voltar no tempo", parent)
@@ -82,6 +84,10 @@ class TimeShiftBox(QGroupBox):
         self.status = QLabel("Ao vivo")
         self.status.setObjectName("infoLabel")
         lay.addWidget(self.status, 2, 0, 1, 4)
+        self.save = QPushButton("Salvar em arquivo")
+        self.save.setToolTip("Grava em disco tudo o que está no buffer, para abrir depois em Arquivo IQ")
+        self.save.clicked.connect(self.saveRequested)
+        lay.addWidget(self.save, 3, 0, 1, 4)
         self.size.currentIndexChanged.connect(lambda _: self.bufferChanged.emit(float(self.size.currentData())))
         self.b10.clicked.connect(lambda: self.replayRequested.emit(10.0))
         self.b30.clicked.connect(lambda: self.replayRequested.emit(30.0))
@@ -199,6 +205,8 @@ class UpdateController(QObject):
 
     RETRY_FAIL_S = 6 * 3600
     SNOOZE_S = 24 * 3600
+    BUSY_RETRY_MS = 60_000
+    NEW_VERSION_STYLE = "background:#ae6616;color:white;border:1px solid #eda847"
     _checked = Signal(object, str, bool)
     _progress = Signal(int, int)
     _downloaded = Signal(object, str)
@@ -216,6 +224,7 @@ class UpdateController(QObject):
         self._prompted = ""
         self._silent = False
         self._probe_running = False
+        self._retry_armed = False
         self._checked.connect(self._on_checked)
         self._progress.connect(self._on_progress)
         self._downloaded.connect(self._on_downloaded)
@@ -227,11 +236,12 @@ class UpdateController(QObject):
 
     # ------------------------------------------------------------ consulta
     def check(self, manual: bool = False):
-        if self.kind in ("source", "manual") and not manual:
+        if self._busy_download or (self.kind == "source" and not manual):
             return
         # A busca manual funciona sempre; check_updates só liga/desliga a automática.
         if not manual and not self._cfg().get("check_updates", True):
             return
+        self._show("Verificando…")
 
         def run():
             try:
@@ -241,8 +251,22 @@ class UpdateController(QObject):
                 self._checked.emit(None, str(e), manual)
         threading.Thread(target=run, daemon=True).start()
 
+    def _show(self, text: str, new: bool = False):
+        """Texto do botão de versão: laranja quando há versão nova, verde (estilo padrão) nos demais casos."""
+        self.btn.setText(text)
+        self.btn.setStyleSheet(self.NEW_VERSION_STYLE if new else "")
+
+    def _failed(self, version: str):
+        """Registra a falha: a mesma versão só é tentada sozinha de novo depois de 6 h."""
+        self._cfg()["update_failed"] = {"version": version, "at": time.time()}
+        self._cfg().save()
+        self._show("Atualização automática falhou · clique para tentar", new=True)
+
     def on_button(self):
-        if self.available is not None and self.available.file is not None and self.kind != "source":
+        """O clique já é a autorização: baixa e instala sem outra confirmação."""
+        if self.available is not None and self.kind == "manual":
+            self._open_download_page()
+        elif self.available is not None and self.available.file is not None and self.kind != "source":
             self.start(silent=False)
         else:
             self.check(manual=True)
@@ -252,26 +276,26 @@ class UpdateController(QObject):
 
     def _on_checked(self, info, err, manual):
         if err:
+            self._show("Verificação indisponível")
             if manual:
                 QMessageBox.warning(self.win, "Atualizações", err)
             return
         self.available = info
         if info is None:
-            self.btn.setText("Verificar atualizações")
+            self._show("Última versão")
             if manual:
                 QMessageBox.information(self.win, "Atualizações",
                                         f"Você já está na versão mais recente ({__version__}).")
             return
         if self.kind in ("source", "manual"):
-            self.btn.setText(f"Versão {info.version} disponível · atualização manual")
+            self._show(f"Versão {info.version} disponível · atualização manual", new=True)
             self.btn.setToolTip("Linux/macOS ou código-fonte: atualização manual pela plataforma correta.")
-            if manual:
-                method = ("Esta execução usa código-fonte; atualize pelo gerenciador de versões."
-                          if self.kind == "source" else
-                          "Este pacote Linux/macOS não executa instaladores Windows. "
-                          "Baixe manualmente o pacote da sua plataforma em www.pt2vhf.com/sdr.")
+            if manual and self.kind == "manual":
+                self._open_download_page()
+            elif manual:
                 QMessageBox.information(self.win, "Atualização manual",
-                                        f"Nova versão {info.version} disponível. {method}")
+                                        f"Nova versão {info.version} disponível. "
+                                        "Esta execução usa código-fonte; atualize pelo gerenciador de versões.")
             return
         if info.file is None:
             # IMPORTANT: never silently launch the browser as an OTA substitute.
@@ -283,12 +307,12 @@ class UpdateController(QObject):
                        "O aplicativo atual não será fechado nem modificado. "
                        "Para uma versão antiga incompatível, faça uma atualização manual única "
                        "pelo site oficial e tente o OTA nas versões seguintes.")
-            self.btn.setText(f"Versão {info.version} · OTA indisponível")
+            self._show(f"Versão {info.version} · OTA indisponível", new=True)
             self.btn.setToolTip(reason)
             if manual:
                 QMessageBox.warning(self.win, "Atualização automática indisponível", message)
             return
-        self.btn.setText(f"Nova versão {info.version} · atualizar")
+        self._show(f"Nova versão {info.version} · instalar", new=True)
         if manual:
             self.start(silent=False)
         elif self._cfg().get("auto_update", True):
@@ -296,21 +320,34 @@ class UpdateController(QObject):
         else:
             self.maybe_prompt()
 
+    def _open_download_page(self):
+        """Linux/macOS: sem instalação automática; abre a página oficial de download."""
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        QDesktopServices.openUrl(QUrl(updater.WEB_URL))
+
     # ------------------------------------------------------------ automático / pergunta
     def try_auto(self):
         info = self.available
-        if info is None or self._busy_download:
+        if info is None or self._busy_download or not self._cfg().get("auto_update", True):
             return
         failed = self._cfg().get("update_failed") or {}
         if failed.get("version") == info.version and time.time() - float(failed.get("at") or 0) < self.RETRY_FAIL_S:
+            self._show("Atualização automática falhou · clique para tentar", new=True)
             return
         busy = self.win.operation_busy()
         if busy:
-            self.btn.setText(f"Nova versão {info.version} · instala ao ficar livre")
+            self._show(f"Nova versão {info.version} · instala ao ficar livre", new=True)
             self.btn.setToolTip("Atualização automática adiada: " + busy)
-            QTimer.singleShot(60_000, self.try_auto)
+            if not self._retry_armed:  # uma espera só, mesmo com novas consultas no intervalo
+                self._retry_armed = True
+                QTimer.singleShot(self.BUSY_RETRY_MS, self._retry_auto)
             return
         self.start(silent=True)
+
+    def _retry_auto(self):
+        self._retry_armed = False
+        self.try_auto()
 
     def maybe_prompt(self):
         info = self.available
@@ -363,18 +400,16 @@ class UpdateController(QObject):
         pct = min(99, int(got * 100 / max(total, 1)))
         if self._dlg:
             self._dlg.setValue(pct)
-        if self._silent:
+        if self.available is not None:
             self.btn.setText(f"Atualizando para {self.available.version}… {pct}%")
 
     def _on_downloaded(self, path, err):
-        self._busy_download = False
         if self._dlg:
             self._dlg.close()
             self._dlg = None
         if err:
-            self.btn.setText("Falha ao atualizar · tentar novamente")
-            self._cfg()["update_failed"] = {"version": self.available.version, "at": time.time()}
-            self._cfg().save()
+            self._busy_download = False
+            self._failed(self.available.version)
             if not self._silent:
                 QMessageBox.warning(self.win, "Atualização", err)
             return
@@ -395,12 +430,28 @@ class UpdateController(QObject):
 
     def _on_helper_ack(self, error: str):
         if error:
-            self.btn.setText("Falha ao iniciar instalador · tentar novamente")
+            self._busy_download = False
+            self._failed(self.available.version if self.available else "")
             QMessageBox.critical(self.win, "Atualização não aplicada", error)
             return
         # This Qt slot only executes after PowerShell wrote READY to the
         # unique acknowledgement file; never close on mere Popen success.
+        updater.mark_update_pending(self.available.version if self.available else "")
         self.win.quit_for_update()
+
+    def selftest_ota(self):
+        """Só para o CI: aplica o Setup de PT2VHF_SELFTEST_OTA pelo mesmo caminho do OTA.
+
+        As variáveis saem do ambiente antes, para o programa reaberto não repetir o teste.
+        """
+        from pathlib import Path
+        package = os.environ.pop("PT2VHF_SELFTEST_OTA", "")
+        version = os.environ.pop("PT2VHF_SELFTEST_OTA_VERSION", __version__)
+        os.environ.pop("PT2VHF_SELFTEST_OTA_DELAY_MS", None)
+        if not package:
+            return
+        self.available = updater.UpdateInfo(version, "", "", updater.WEB_URL, {})
+        self._on_downloaded(Path(package), "")
 
     def probe_helper(self):
         """Native, no-install OTA health check; never closes the SDR UI.
@@ -438,11 +489,11 @@ class UpdateController(QObject):
         from pathlib import Path
         import tempfile
         self._probe_running = False
-        log = str(Path(tempfile.gettempdir()) / "PT2VHF-SDR-Tool-ota-launch.log")
+        log = str(Path(tempfile.gettempdir()) / updater.HELPER_OUTPUT)
         message = (
             detail
-            + "\\n\\nDiagnóstico: " + log
-            + "\\n\\nEste teste não instala versões nem comprova uma atualização OTA completa."
+            + "\n\nDiagnóstico: " + log
+            + "\n\nEste teste não instala versões nem comprova uma atualização OTA completa."
         )
         self.win.statusBar().showMessage(
             "Diagnóstico OTA: " + ("PowerShell iniciado" if success else "falha"), 15000)
@@ -454,16 +505,30 @@ class UpdateController(QObject):
     # ------------------------------------------------------------ resultado da anterior
     def show_last_result(self):
         res = updater.read_update_result()
+        pending = updater.check_pending_update()
         if not res:
+            if pending:  # o atualizador foi aberto, mas não deixou resultado
+                target, lines = pending
+                self._failed(target)
+                tail = "\n".join(lines) or "-"
+                QMessageBox.warning(self.win, "Atualização não concluída",
+                                    f"A atualização para a versão {target} não terminou e o programa continua na "
+                                    f"versão {__version__}.\n\nÚltimas linhas do atualizador:\n{tail}")
             return
         status, version, detail = res
         if status == "ok":
             QMessageBox.information(self.win, "Atualização concluída",
                                     f"PT2VHF SDR Tool atualizado para a versão {version or __version__}.")
         else:
-            QMessageBox.warning(self.win, "Atualização não concluída",
-                                f"A atualização não terminou: {detail}\n\nBaixe a versão nova em "
-                                "www.pt2vhf.com/sdr ou tente de novo pelo botão de versão.")
+            from html import escape
+            self._failed(version)
+            box = QMessageBox(QMessageBox.Warning, "Atualização não concluída",
+                              f"A atualização não terminou: {escape(detail)}<br><br>Baixe a versão nova em "
+                              f"<a href='{updater.WEB_URL}'>www.pt2vhf.com/sdr</a> "
+                              "ou tente de novo pelo botão de versão.", parent=self.win)
+            box.setTextFormat(Qt.RichText)
+            box.setTextInteractionFlags(Qt.TextBrowserInteraction)
+            box.exec()
 
 
 def show_welcome(parent, on_close=None):

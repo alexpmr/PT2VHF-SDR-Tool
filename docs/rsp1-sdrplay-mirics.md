@@ -1,61 +1,20 @@
-# SDRplay RSP1 / MSI-SDR — experimental support in PT2VHF SDR Tool v1.0.2
+# SDRplay RSP e compatíveis MSi-SDR
 
-This release adds a **receiver selection and control path**, not certified USB
-plug-and-play. The Windows package's normal RTL-SDR and other source features
-remain available. A real RSP1/Mirics receiver and native SoapySDR modules
-are required to receive RF using this option.
+Vale a partir da v1.0.20. Fonte `SDRplay / MSi-SDR (RSP)`, na aba Receptor.
 
-## Driver choices
+## SDRplay (RSP1, RSP1A, RSP1B, RSP2, RSPduo, RSPdx, RSPdx-R2)
+1. Instale a API 3.x no site oficial, https://www.sdrplay.com/, e reinicie o computador. A biblioteca e o serviço são da SDRplay e não vêm no PT2VHF SDR Tool.
+2. Conecte o receptor e feche o SDRuno, o SDRconnect e outros programas que o usem.
+3. Escolha a fonte, clique em ↻ e em **Ligar**.
 
-1. **SDRplay API**: SDRplay Hardware API 3.x on Windows **plus** SoapySDR and
-   SoapySDRPlay3 (`driver=sdrplay` or `sdrplay3`). Current upstream
-   SoapySDRPlay3 documentation requires SDRplay API >= 3.15:
-   https://github.com/pothosware/SoapySDRPlay3
-   Official SDRplay API: https://sdrplay.com/hardware-api/
-2. **Mirics**: SoapySDR and SoapyMiri / libmirisdr
-   (`driver=miri`, `soapymiri`, `mirisdr`):
-   https://github.com/ericek111/SoapyMiri
+O programa usa `sdrplay_api` direto (`pt2vhf/sources/sdrplay_api.py`), em FI zero, com o conversor a partir de 2 MS/s e decimação da própria API nas taxas menores. O RSPduo trabalha com um sintonizador, o A. Referência: [SDRplay API Specification v3.15](https://sdrplay.com/wp-content/uploads/2026/04/SDRplay_API_Specification_v3.15.pdf).
 
-A receiver marketed as "RSP1" or "MSI-SDR" does **not** prove compatibility
-with the SDRplay API. Device identification is by a successfully enumerated
-SoapySDR driver key, never just by USB model labels or marketing copy.
-The app offers separate SDRplay and Mirics choices if both are discovered.
+## Compatíveis MSi-SDR (Mirics)
+Usam o SoapySDR com o módulo [SoapyMiri](https://github.com/ericek111/SoapyMiri), instalados à parte e acessíveis ao mesmo Python do programa. O executável Windows não enxerga módulos de outro Python. O nome "RSP1" na caixa não garante que a API da SDRplay aceite o receptor.
 
-## Use
+## Se não aparecer
+Clique em **Diagnóstico RSP**: ele separa API não instalada, serviço parado, versão incompatível, receptor não conectado ou em uso e SoapySDR ausente. Nenhum driver USB é instalado ou trocado; não troque um driver que já funciona em outro programa.
 
-- First make sure your current Windows USB driver works in a known receiver
-  application. Do not change a working driver to test the PT2VHF app.
-- With the appropriate SoapySDR Python binding and native module accessible
-  to this app, open **Fonte -> SDRplay / MSi-SDR (RSP)**.
-- Click refresh, select the discovered backend and click **Ligar**.
-- Initial rate is 2.4 MS/s, **not** a claim that every RSP variant supports it.
-  No device/driver found? Run `SoapySDRUtil --find` externally and send the
-  results, Windows 10/11 revision, installed native driver version, and USB
-  VID/PID in an issue. The packaged exe cannot automatically import Python
-  packages installed into an unrelated Python environment.
-
-## Current limitations
-
-- The RSP native SoapySDR/SDRplay/Mirics libraries are **not bundled** into
-  this Windows installer. The official SDRplay API has separate licensing and
-  installation requirements. SoapyMiri on Windows may require building.
-- No automatic USB driver installation or replacement; the app never
-  downloads or executes Zadig for this RSP source.
-- No physical hardware IQ streaming, RF range, ADC resolution, temperature,
-  gain or long-run Windows stability tests have been completed for this device.
-- IQ/ONNX neural classifier is not part of this release.
-- Splash artwork remains the existing text fallback until the approved
-  original PT2VHF artwork is available.
-
-## Acceptance checklist before claiming plug-and-play
-
-1. Identified VID/PID and confirmed the matching native Windows backend.
-2. Compatible Soapy Python binding and driver module packaged and verified
-   in **both** Setup and Portable builds, plus licensing review.
-3. Real RF tests in HF, 2 m, 433 and 915 MHz using actual device capabilities.
-4. Stable reconnect/disconnect behavior, correct RF gain, AGC and IQ streams.
-5. No regressions to RTL-SDR, OTA, Windows Setup and Portable.
-
-This documentation intentionally separates successful *software CI tests* from
-physical SDR validation. The public app should not promise automatic operation
-without the external dependencies and hardware tests above.
+## O que falta validar
+- Recepção com um RSP real, em HF, 2 m e 70 cm: sensibilidade, ganho, AGC, taxas e desconexão.
+- Escolha de antena, filtros de entrada (FM/DAB) e Bias-T, ainda sem controle na interface.

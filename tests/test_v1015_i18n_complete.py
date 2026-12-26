@@ -19,7 +19,7 @@ def test_catalog_shape_and_placeholders():
 
 def test_runtime_phrases_and_fallback():
     from pt2vhf.i18n import translate
-    assert translate("Nova versão {} · atualizar".replace("{}", "1.0.15"), "en") == "New version 1.0.15 · update"
+    assert translate("Nova versão {} · instalar".replace("{}", "1.0.15"), "en") == "New version 1.0.15 · install"
     assert translate("Aba Memórias / Varredura", "de") == "Registerkarte Speicher / Suchlauf"
     assert translate("Aviação (VHF)  (108–137 MHz)", "fr") == "Aviation (VHF)  (108–137 MHz)"
     assert translate("{} canais da região '{}' carregados.".format(12, "Porto Alegre"), "zh") == "已加载地区“Porto Alegre”的 12 个信道。"

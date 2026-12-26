@@ -66,6 +66,7 @@ jobs:
         run: |
           $v = python packaging/make_version_info.py
           "version=$v" >> $env:GITHUB_OUTPUT
+          "SDR_TEST_DIR=$env:RUNNER_TEMP\sdr inst" >> $env:GITHUB_ENV
       - name: Driver RTL-SDR Blog (suporte ao V4)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -159,7 +160,7 @@ jobs:
             Remove-Item -LiteralPath $log -Force -ErrorAction SilentlyContinue
             $p = Start-Process -FilePath $exe -ArgumentList "--ota-helper-qa" -Wait -PassThru
             if ($p.ExitCode -ne 0) {
-              Get-Content "$env:TEMP\\PT2VHF-SDR-Tool-ota-launch.log" -ErrorAction SilentlyContinue
+              Get-Content "$env:TEMP\\PT2VHF-SDR-Tool-update-helper.out" -ErrorAction SilentlyContinue
               Get-Content $log -ErrorAction SilentlyContinue
               throw "OTA real PowerShell spawn/ACK probe failed: $exe, code $($p.ExitCode)"
             }
@@ -174,13 +175,13 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
           & $iscc "/DAppVersion=${{ steps.ver.outputs.version }}" packaging\installer.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC falhou" }
-      - name: Instalar em silêncio (sem administrador) e testar o programa instalado
+      - name: Instalar em pasta temporária, em silêncio (sem administrador), e testar o programa instalado
         run: |
           $setup = "dist\PT2VHF-SDR-Tool-v${{ steps.ver.outputs.version }}-Win11-x64-Setup.exe"
-          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER" -Wait -PassThru
+          $dir = "$env:SDR_TEST_DIR"
+          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/CURRENTUSER","/DIR=`"$dir`"" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Instalação falhou" }
-          $dir = Join-Path $env:LOCALAPPDATA "Programs\PT2VHF SDR Tool"
-          if (-not (Test-Path "$dir\unins000.exe")) { throw "Instalação por usuário não encontrada em $dir" }
+          if (-not (Test-Path "$dir\unins000.exe")) { throw "Instalação não encontrada em $dir" }
           if (-not (Test-Path "$dir\_internal\drivers\wdi-simple.exe")) { throw "wdi-simple.exe ausente da instalação" }
           foreach ($f in @("sonde_decoders\fsk_demod.exe", "sonde_decoders\rs41mod.exe", "sonde_decoders\LICENSE-GPL-3.0.txt",
                            "sonde_decoders\LICENSE-LGPL-2.1.txt", "sonde_decoders\source\demod\mod\rs41mod.c",
@@ -192,8 +193,51 @@ jobs:
           $p = Start-Process -FilePath "$dir\PT2VHF-SDR-Tool.exe" -ArgumentList "--selftest" -Wait -PassThru
           Get-Content "$env:TEMP\pt2vhf-sdr-selftest.log"
           if ($p.ExitCode -ne 0) { throw "Programa instalado falhou no autoteste" }
-      - name: Smoke OTA Setup real (instalação, restart e falha segura)
-        run: .\scripts\test_ota_setup_windows.ps1 -Version "${{ steps.ver.outputs.version }}"
+      - name: Simular o OTA (atualizador externo + Setup /OTA) e conferir que o programa reabre
+        timeout-minutes: 15
+        env:
+          QT_QPA_PLATFORM: windows   # janela de verdade: o Setup pede o fechamento por ela
+          PT2VHF_NO_AUTOCONNECT: "1"
+        run: |
+          .\scripts\test_ota_setup_windows.ps1 -Version "${{ steps.ver.outputs.version }}" -Dir $env:SDR_TEST_DIR -Scenario Simulate
+      - name: OTA com o programa real instalado
+        timeout-minutes: 15
+        env:
+          QT_QPA_PLATFORM: windows   # janela de verdade: o Setup pede o fechamento por ela
+          PT2VHF_NO_AUTOCONNECT: "1"
+        run: |
+          .\scripts\test_ota_setup_windows.ps1 -Version "${{ steps.ver.outputs.version }}" -Dir $env:SDR_TEST_DIR -Scenario Real
+      - name: OTA com outra cópia aberta e dois atualizadores ao mesmo tempo
+        timeout-minutes: 15
+        env:
+          QT_QPA_PLATFORM: windows   # janela de verdade: o Setup pede o fechamento por ela
+          PT2VHF_NO_AUTOCONNECT: "1"
+        run: |
+          .\scripts\test_ota_setup_windows.ps1 -Version "${{ steps.ver.outputs.version }}" -Dir $env:SDR_TEST_DIR -Scenario Double
+      - name: Atualizador da v1.0.18 instala o Setup novo
+        timeout-minutes: 15
+        env:
+          QT_QPA_PLATFORM: windows   # janela de verdade: o Setup pede o fechamento por ela
+          PT2VHF_NO_AUTOCONNECT: "1"
+        run: |
+          git fetch --depth 1 origin tag v1.0.18
+          if ($LASTEXITCODE -ne 0) { throw 'tag v1.0.18 não encontrada' }
+          $old = Join-Path $env:RUNNER_TEMP 'apply-update-v1.0.18.ps1'
+          git show v1.0.18:scripts/apply-update.ps1 | Set-Content -LiteralPath $old -Encoding utf8BOM
+          .\scripts\test_ota_setup_windows.ps1 -Version "${{ steps.ver.outputs.version }}" -Dir $env:SDR_TEST_DIR -Scenario Legacy -LegacyHelper $old
+      - name: OTA com pacote ausente preserva a instalação
+        timeout-minutes: 15
+        env:
+          QT_QPA_PLATFORM: windows   # janela de verdade: o Setup pede o fechamento por ela
+          PT2VHF_NO_AUTOCONNECT: "1"
+        run: |
+          .\scripts\test_ota_setup_windows.ps1 -Version "${{ steps.ver.outputs.version }}" -Dir $env:SDR_TEST_DIR -Scenario Missing
+      - name: Remover a instalação de teste
+        if: always()
+        timeout-minutes: 5
+        run: |
+          $unins = Get-ChildItem "$env:SDR_TEST_DIR" -Filter 'unins*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($unins) { Start-Process -FilePath $unins.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait }
       - name: Pacotes finais e SHA-256
         run: |
           $v = "${{ steps.ver.outputs.version }}"

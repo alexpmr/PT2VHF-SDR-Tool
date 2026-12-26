@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.0.20] — 2026-12-25 — Gravar um período e reproduzir como ao vivo; SDRplay RSP pela API oficial
+### Gravação e reprodução IQ
+- Toda a faixa recebida pode ser gravada e reaberta com `Arquivo → Abrir gravação IQ…` (Ctrl+O). Na reprodução, sintonia, modo, filtros, waterfall, scanner e decodificadores funcionam como ao vivo, dentro da faixa gravada; fora dela o áudio fica mudo e o programa avisa.
+- Linha do tempo com a hora original, salto para qualquer ponto, pausa, avanço e retorno de 10 s, e repetição.
+- Gravação em 16 ou 8 bits, com o consumo de disco por hora, o tamanho atual e o tempo que ainda cabe. Acima de 4 GB o arquivo continua em RF64. Para sozinha, com o arquivo salvo, quando o disco está quase cheio.
+- A hora e a frequência central ficam no próprio WAV, inclusive quando mudam no meio da gravação ou quando o VOX pula os silêncios. O mesmo arquivo abre no app Android 0.12.0.
+- O buffer do Time-shift pode ser salvo em arquivo.
+### SDRplay RSP
+- RSP1, RSP1A, RSP1B, RSP2, RSPduo (um sintonizador) e RSPdx passam a ser usados direto pela API oficial 3.x da SDRplay, que o usuário instala. Antes o programa dependia do SoapySDR, que não vem no pacote, e nenhum RSP aparecia na lista (relato do PY1MHZ). SoapySDR e Mirics continuam como alternativa.
+- O Diagnóstico RSP separa cada causa: API não instalada, serviço parado, versão incompatível, receptor não conectado ou em uso, SoapySDR ausente. Diz o que fazer em cada caso, nos 7 idiomas.
+- Corrigido o `\n\n` que aparecia escrito na caixa do diagnóstico.
+### Pendências
+- RSP real: testado somente contra uma biblioteca falsa com as estruturas do manual da SDRplay (`tests/test_v1020_sdrplay_api.py`). Escolha de antena, filtros de entrada e Bias-T do RSP ainda não têm controle.
+- Gravação longa com RF real, em disco lento.
+
+## [1.0.19] — 2026-12-25 — Atualização automática no padrão do Sat Tool
+### Atualização
+- Consulta ao abrir (12 s) e a cada 15 min, com intervalo ajustável em Configurações. O botão do topo mostra Verificando, Última versão, Nova versão · instalar, a porcentagem do download ou a falha; clicar nele já instala.
+- Instalação automática ligada por padrão, adiada durante gravação, varredura, reprodução, decodificador em uso ou diálogo aberto. Depois de uma falha, a mesma versão só é tentada sozinha após 6 h.
+- Manifesto e pacotes somente de `https://www.pt2vhf.com/downloads/sdr-tool/`, sem redirecionamento, com nome exato da edição, tamanho e SHA-256 obrigatórios.
+- Atualizador externo: um por vez, espera o programa e só os processos filhos dele, repete o Setup uma vez nos códigos 1 e 5, explica o código do instalador e sempre reabre o programa. A abertura seguinte mostra o resultado ou as últimas linhas do registro.
+- Instalador: com `/OTA` fecha cópias que sobraram antes da checagem de programa aberto, não roda a etapa do driver e reabre o programa. Também fecha as cópias quando é chamado pelo atualizador das versões até a 1.0.18.
+- EXE portátil: passa a ter a versão nova no nome depois de atualizado.
+- Linux e macOS: o botão de versão abre a página oficial de download.
+### Programa
+- A data em que a versão foi gerada aparece entre parênteses, em fonte menor, ao lado da versão: cabeçalho, tela de abertura, Sobre e painel web.
+- Uma cópia só por usuário: abrir de novo traz a janela aberta para a frente.
+### Pendências
+- Atualização de ponta a ponta num Windows de usuário, com o SDR ligado.
+
 ## [1.0.18] — 2026-12-15 — AM mais limpo, NR que funciona e zoom por pinça estável
 ### Áudio
 - AM: o AGC agora segue o nível da portadora (como num receptor AM clássico) em vez dos picos da modulação. O chiado não sobe mais nas pausas da fala, e o fading lento é compensado. Velocidade do AGC: Rápido/Médio/Lento = 50/150/400 ms. Com AGC desligado vale o ganho manual, como antes.

@@ -1,14 +1,16 @@
 """Fontes sem hardware: simulador de banda (para demonstração/testes) e arquivo WAV IQ."""
 from __future__ import annotations
 
+import queue
 import re
+import threading
 import time
-import wave
 
 import numpy as np
 
 from ..decoders.afsk import afsk_modulate
 from ..decoders.ax25 import AX25Frame
+from ..iq_session import SessionError, SessionReader
 from .base import IQSource, SourceError
 
 MORSE = {
@@ -185,26 +187,47 @@ class SimulatorSource(IQSource):
 
 
 class WavIQSource(IQSource):
-    """Reproduz gravações IQ em WAV estéreo (I=esquerdo, Q=direito), ex.: SDR#, SDR++."""
+    """Reproduz gravações IQ (WAV, RF64 ou sessão PT2VHF) como se fossem ao vivo.
+
+    `pos`/`total` são em amostras. A frequência central acompanha a que valia na gravação, bloco a
+    bloco, e `take_jump()` avisa a thread de DSP que o sinal deixou de ser contínuo.
+    """
 
     name = "Arquivo IQ"
     tunable = False
+    is_playback = True
 
     def __init__(self, path: str, center_freq: float | None = None, loop: bool = True):
         try:
-            self.wav = wave.open(path, "rb")
-        except (wave.Error, OSError) as e:
+            self.reader = SessionReader(path)
+        except (ValueError, OSError) as e:
             raise SourceError(f"Arquivo inválido: {e}") from e
-        if self.wav.getnchannels() != 2:
-            raise SourceError("O WAV IQ precisa ter 2 canais (I/Q)")
-        fs = self.wav.getframerate()
-        if center_freq is None:
+        except SessionError as e:
+            raise SourceError(str(e)) from e
+        if self.reader.samples == 0:
+            self.reader.close()
+            raise SourceError("A gravação IQ está vazia.")
+        self._center = center_freq
+        if center_freq is None and not self.reader.segments:
             m = re.search(r"(\d{6,11})\s*Hz", path, re.IGNORECASE)
-            center_freq = float(m.group(1)) if m else 100e6
-        super().__init__(fs, center_freq)
-        self.width = self.wav.getsampwidth()
+            self._center = float(m.group(1)) if m else 100e6
+        super().__init__(self.reader.sample_rate, self._center_at(0))
         self.loop = loop
         self.path = path
+        self.total = self.reader.samples
+        self.pos = 0                  # posição do que está sendo ouvido
+        self.block_time: float | None = self.reader.time_at(0)
+        self.paused = False
+        self._next = 0                # próxima amostra a ler do arquivo
+        self._gen = 0                 # muda a cada salto: blocos antigos da fila são descartados
+        self._jump = False
+        self._jump_read = False
+        self._cv = threading.Condition()
+
+    def _center_at(self, pos: int) -> float:
+        if self._center is not None or not self.reader.segments:
+            return self._center if self._center is not None else 100e6
+        return self.reader.segments[self.reader.segment_index(pos)][2]
 
     def check_freq(self, hz):
         half = self.sample_rate / 2
@@ -212,37 +235,101 @@ class WavIQSource(IQSource):
             return ""
         return "Arquivo IQ: frequência fora da largura gravada; fonte não sintonizável."
 
+    # ---- controles (qualquer thread)
+    def seek(self, pos: int):
+        with self._cv:
+            self._next = self.pos = max(0, min(int(pos), self.total - 1))
+            self.block_time = self.reader.time_at(self.pos)
+            self._gen += 1
+            self._jump = True
+            self._cv.notify_all()
+
+    def set_paused(self, on: bool):
+        with self._cv:
+            if not on and self._next >= self.total:
+                self._next = self.pos = 0
+                self._gen += 1
+                self._jump = True
+            self.paused = bool(on)
+            self._cv.notify_all()
+
+    def take_jump(self) -> bool:
+        """True uma vez depois de cada salto (chamado pela thread de DSP, após `read`)."""
+        jump, self._jump_read = self._jump_read, False
+        return jump
+
+    # ---- leitura
     def _read_block(self):
-        frames = self.wav.readframes(self.block_size)
-        if len(frames) == 0:
+        """Próximo bloco, sem atravessar uma mudança de centro ou de horário."""
+        if self._next >= self.total:
             if not self.loop:
                 return None
-            self.wav.rewind()
-            frames = self.wav.readframes(self.block_size)
-        if self.width == 1:
-            a = (np.frombuffer(frames, np.uint8).astype(np.float32) - 127.5) / 128
-        elif self.width == 2:
-            a = np.frombuffer(frames, "<i2").astype(np.float32) / 32768
-        elif self.width == 4:
-            a = np.frombuffer(frames, "<i4").astype(np.float32) / 2 ** 31
-        else:
-            raise SourceError("Formato WAV não suportado")
-        return (a[0::2] + 1j * a[1::2]).astype(np.complex64)
+            self._next, self._jump = 0, True
+        n = self.block_size
+        segs = self.reader.segments
+        if segs:
+            i = self.reader.segment_index(self._next)
+            if i + 1 < len(segs):
+                n = min(n, segs[i + 1][0] - self._next)
+        blk = self.reader.read(self._next, n)
+        if len(blk) == 0:             # arquivo truncado
+            self._next = self.total
+            return None
+        self._next += len(blk)
+        return blk
 
     def _run(self):
-        t0 = time.monotonic()
-        produced = 0
+        t0, produced, gen = time.monotonic(), 0, self._gen
         while self._running:
-            blk = self._read_block()
-            if blk is None:
-                break
+            with self._cv:
+                if self.paused:
+                    self._cv.wait(0.2)
+                    t0, produced = time.monotonic(), 0
+                    continue
+                if gen != self._gen:
+                    gen, t0, produced = self._gen, time.monotonic(), 0
+                try:
+                    blk = self._read_block()
+                except (OSError, ValueError):   # unidade removida, por exemplo
+                    break
+                if blk is None:
+                    self.paused = True          # chegou ao fim: espera um salto ou "reproduzir"
+                    continue
+                item = (gen, self._next - len(blk), self._jump, blk)
+                self._jump = False
+            while self._running and gen == self._gen:
+                try:
+                    self._q.put(item, timeout=0.2)
+                    break
+                except queue.Full:
+                    continue
             produced += len(blk)
-            self._push(blk)
             ahead = produced / self.sample_rate - (time.monotonic() - t0)
             if ahead > 0:
-                time.sleep(ahead)
+                with self._cv:
+                    if gen == self._gen and not self.paused:
+                        self._cv.wait(ahead)
+            elif ahead < -1.0:                  # o computador não acompanhou: não tenta recuperar
+                t0, produced = time.monotonic(), 0
         self._running = False
 
+    def read(self, timeout: float = 0.5):
+        try:
+            gen, pos, jump, blk = self._q.get(timeout=timeout)
+        except queue.Empty:
+            return None
+        with self._cv:
+            if gen != self._gen:
+                return None
+            self.pos = pos + len(blk)
+            self.center_freq = self._center_at(pos)
+            self.block_time = self.reader.time_at(pos)
+            self._jump_read = self._jump_read or jump
+        return blk
+
     def close(self):
+        with self._cv:
+            self._running = False
+            self._cv.notify_all()
         super().close()
-        self.wav.close()
+        self.reader.close()

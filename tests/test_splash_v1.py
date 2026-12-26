@@ -53,8 +53,9 @@ def test_splash_is_sat_tool_overlay_with_full_banner(qt_lifecycle, tmp_path, mon
     assert overlay.findChild(QLabel, "welcomeCountdown").text() == "⏱ 10 s"
     progress = overlay.findChild(QProgressBar, "welcomeProgress")
     assert progress.value() == 10 and progress.maximum() == 10
-    from pt2vhf import __version__
-    assert overlay.findChild(QLabel, "pt2vhfWelcomeProduct").text() == f"PT2VHF SDR Tool v{__version__}"
+    from pt2vhf import __version__, version_date
+    product = overlay.findChild(QLabel, "pt2vhfWelcomeProduct").text()
+    assert product.startswith(f"PT2VHF SDR Tool v{__version__} ") and f"({version_date()})" in product
     QTest.mouseClick(banner, Qt.LeftButton)
     assert opened == ["https://www.pt2vhf.com"]
     assert closed == [] and overlay.isVisible()  # clicking the card keeps it open

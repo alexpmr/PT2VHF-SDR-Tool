@@ -33,9 +33,6 @@ def main():
     from .crash_diagnostics import enable, mark_qt_quit_requested, mark_qt_loop_return
     enable()
 
-    if sys.platform == "win32":  # o instalador (AppMutex) detecta o programa aberto
-        import ctypes
-        ctypes.windll.kernel32.CreateMutexW(None, False, "PT2VHF_SDR_Tool_Running")
     if args.screenshot:
         os.environ["PT2VHF_NO_STARTUP_DIALOGS"] = "1"
         os.environ["PT2VHF_NO_AUTOCONNECT"] = "1"
@@ -49,8 +46,24 @@ def main():
     app.aboutToQuit.connect(mark_qt_quit_requested)
     app.setApplicationName(APP_NAME)
     app.setOrganizationName("PT2VHF")
+    instance = None
+    if not args.screenshot:  # uma cópia só: abrir de novo traz a janela aberta para a frente
+        from .single_instance import SingleInstance
+        instance = SingleInstance()
+        if not instance.acquire():
+            os._exit(0)
+    if sys.platform == "win32":  # o instalador (AppMutex) detecta o programa aberto
+        import ctypes
+        ctypes.windll.kernel32.CreateMutexW(None, False, "PT2VHF_SDR_Tool_Running")
+        from .updater import rename_portable_to_version
+        rename_portable_to_version()
     w = MainWindow()
     w.show()
+    if instance is not None:
+        from .single_instance import bring_to_front
+        instance.on_activate = lambda: bring_to_front(w)
+    if os.environ.get("PT2VHF_SELFTEST_OTA"):  # CI: o programa instalado aplica a si mesmo um Setup local
+        QTimer.singleShot(int(os.environ.get("PT2VHF_SELFTEST_OTA_DELAY_MS", "15000")), w.updates.selftest_ota)
     if args.sim or args.screenshot:
         w.rx_panel.source.setCurrentText("Simulador")
         w.rx_panel.start_btn.setChecked(True)
@@ -60,6 +73,8 @@ def main():
             QTimer.singleShot(1500, lambda: (w.grab().save(args.screenshot), app.quit()))
         QTimer.singleShot(int(10_000), shot)
     exit_code = app.exec()
+    if instance is not None:
+        instance.release()
     mark_qt_loop_return(exit_code)
     sys.exit(exit_code)
 

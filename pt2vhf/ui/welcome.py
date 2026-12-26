@@ -22,7 +22,7 @@ from PySide6.QtGui import QDesktopServices, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (QFrame, QHBoxLayout, QLabel, QProgressBar, QPushButton,
                                QVBoxLayout, QWidget)
 
-from .. import __version__
+from .. import __version__, version_date
 
 WELCOME_SECONDS = 10
 OFFICIAL_SITE = "https://www.pt2vhf.com"
@@ -111,7 +111,8 @@ class WelcomeOverlay(QWidget):
                       'www.PT2VHF.com</a>', card)
         link.setObjectName("pt2vhfWelcomeLink")
         link.setOpenExternalLinks(True)
-        product = QLabel(f"PT2VHF SDR Tool v{__version__}", card)
+        product = QLabel(f"PT2VHF SDR Tool v{__version__} "
+                         f"<span style='font-size:9px'>({version_date()})</span>", card)
         product.setObjectName("pt2vhfWelcomeProduct")
         product.setStyleSheet("color:#8fa9c4;font-size:11px")
         close = QPushButton("Fechar", card)

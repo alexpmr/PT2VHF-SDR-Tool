@@ -80,7 +80,7 @@ def test_ota_probe_result_includes_log_and_no_install_warning(qt_lifecycle, monk
         ctrl._probe_running = True
         ctrl._on_probe_finished(True, "READY")
         assert not ctrl._probe_running
-        assert "PT2VHF-SDR-Tool-ota-launch.log" in notices[-1]
+        assert "PT2VHF-SDR-Tool-update-helper.out" in notices[-1]
         assert "não instala versões" in notices[-1]
     finally:
         parent.close()
@@ -130,14 +130,15 @@ def test_settings_exposes_native_ota_probe(qt_lifecycle):
         panel.close()
 
 
-def test_rsp_diagnostics_lists_only_detected_soapy_backends(qt_lifecycle, monkeypatch):
+def test_rsp_diagnostics_lists_detected_receivers(qt_lifecycle, monkeypatch):
     import pt2vhf.ui.panels as panels
+    from pt2vhf.sources import mirics, sdrplay_api
 
     messages = []
-    monkeypatch.setattr(panels, "enumerate_rsp_devices", lambda: [
-        ("SDRplay API — RSP1", "driver=sdrplay,serial=demo"),
-        ("Mirics — MSi2500", "driver=miri,serial=demo2"),
-    ])
+    monkeypatch.setattr(sdrplay_api, "probe", lambda: sdrplay_api.Probe("ok", version="3.15",
+                                                                        devices=[("demo", "RSP1A")]))
+    monkeypatch.setattr(mirics, "soapy_available", lambda: True)
+    monkeypatch.setattr(mirics, "_enumerate", lambda *_a: [{"driver": "miri", "label": "MSi2500"}])
     monkeypatch.setattr(QMessageBox, "information",
                         lambda *_a: messages.append(_a[-1]))
     receiver = panels.ReceiverPanel(Config())
@@ -145,8 +146,7 @@ def test_rsp_diagnostics_lists_only_detected_soapy_backends(qt_lifecycle, monkey
         receiver.source.setCurrentText(panels.RSP_SOURCE)
         assert receiver.rsp_diag.isVisible() or not receiver.isVisible()
         summary = receiver.show_rsp_diagnostics()
-        assert "SDRplay API" in summary and "Mirics" in summary
-        assert "driver=sdrplay" in summary and "driver=miri" in summary
+        assert "RSP1A demo" in summary and "Mirics — MSi2500" in summary
         assert messages and messages[-1] == summary
     finally:
         receiver.close()
@@ -156,13 +156,12 @@ def test_rsp_diagnostics_preserve_usb_drivers(qt_lifecycle, monkeypatch):
     import pt2vhf.ui.panels as panels
 
     notices = []
-    monkeypatch.setattr(panels, "enumerate_rsp_devices", lambda: [])
     monkeypatch.setattr(QMessageBox, "information",
                         lambda *_a: notices.append(_a[-1]))
     receiver = panels.ReceiverPanel(Config())
     try:
         result = receiver.show_rsp_diagnostics()
-        assert "Nenhum backend" in result
+        assert "API da SDRplay: não instalada." in result
         assert "Não substitua um driver USB" in result
         assert notices
     finally:

@@ -1,0 +1,73 @@
+name: Publicar no site oficial (OTA)
+# Roda depois da GitHub Release completa (Windows, Linux e macOS). Nunca em pull request.
+# Disparo: push da branch release/publish-site-vX.Y.Z, ou manual quando este arquivo estiver na main.
+on:
+  push:
+    branches: ["release/publish-site-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão X.Y.Z já publicada na GitHub Release"
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish_site:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency: pt2vhf-site-publish
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE_REPO: ${{ vars.SITE_REPO || 'alexpmr/PT2VHF-Site' }}
+      INPUT_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versão
+        run: |
+          v="${INPUT_VERSION:-${GITHUB_REF_NAME#release/publish-site-v}}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versão inválida: $v"; exit 1; }
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+      - name: Verificar credencial do site
+        env:
+          SITE_DEPLOY_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$SITE_DEPLOY_TOKEN" ]; then
+            echo '::error::Secret SITE_DEPLOY_TOKEN ausente neste repositório: cadastre em Settings > Secrets and variables > Actions'
+            exit 1
+          fi
+      - name: Baixar pacotes da GitHub Release e conferir o SHA-256 do CI
+        run: |
+          set -euo pipefail
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --dir release \
+            --pattern '*.exe' --pattern '*.deb' --pattern '*.tgz' --pattern '*.dmg' --pattern 'SHA256SUMS*.txt'
+          cd release
+          sed 's/^\xef\xbb\xbf//' SHA256SUMS.txt | tr -d '\r' | awk 'NF == 3 {print $1 "  " $3}' > windows.sum
+          test "$(wc -l < windows.sum)" -eq 2
+          sha256sum --check --strict windows.sum
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SITE_REPO }}
+          token: ${{ secrets.SITE_DEPLOY_TOKEN }}
+          ref: main
+          path: site
+      - name: Atualizar pacotes, contadores e OTA
+        run: |
+          set -euo pipefail
+          test -s "docs/site-notes/$VERSION.txt" || { echo "::error::Falta docs/site-notes/$VERSION.txt"; exit 1; }
+          python3 scripts/publish_sdr_to_site.py --version "$VERSION" --release-dir release --site-dir site \
+            --notes "$(cat "docs/site-notes/$VERSION.txt")"
+      - name: Commit e push no site (Hostinger)
+        working-directory: site
+        run: |
+          set -e
+          git add -A downloads/sdr-tool updates.json
+          if git diff --cached --quiet; then echo 'Pacotes desta versão já estão no site.'; exit 0; fi
+          git -c user.name='PT2VHF CI' -c user.email='ci@pt2vhf.com' commit -q -m "release(sdr): binários oficiais v$VERSION"
+          for i in 1 2 3; do
+            git -c user.name='PT2VHF CI' -c user.email='ci@pt2vhf.com' pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep $((i*5))
+          done
+          exit 1
+      - name: Marcar a Release como a mais recente
+        run: gh release edit "v$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest

@@ -10,13 +10,14 @@ from pt2vhf import updater
 
 VERSION = "9.9.9"
 FILE = "PT2VHF-SDR-Tool-v9.9.9-Win11-x64-Setup.exe"
-SITE = "https://www.pt2vhf.com/download.php?product=sdr&file=" + FILE
+SITE = "https://www.pt2vhf.com/downloads/sdr-tool/" + FILE
 
 
 def manifest(url=SITE, *, sha=None, kind="installer"):
     return {
         "schema": 1,
         "product": "sdr",
+        "source": "https://www.pt2vhf.com",
         "status": "available",
         "version": VERSION,
         "notes": "Teste de atualização",
@@ -37,7 +38,7 @@ def test_site_package_is_selected_with_sha_and_explicit_kind():
 @pytest.mark.parametrize("payload,expected", [
     (manifest(url="https://untrusted.example/installer.exe"), "URL"),
     (manifest(sha="bad-checksum"), "SHA-256"),
-    (manifest(kind="portable"), "não oferece pacote"),
+    ({**manifest(), "files": []}, "não oferece pacote"),
 ])
 def test_unavailable_package_reports_actual_reason(payload, expected):
     info = updater.select_update(payload, "installer", current="0.13.0")
