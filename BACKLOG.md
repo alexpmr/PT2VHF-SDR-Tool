@@ -1,5 +1,13 @@
 # Backlog — PT2VHF SDR Tool
 
+## v1.0.20 — Período inteiro gravado e reproduzido; SDRplay RSP pela API oficial (25/12/2026)
+- [x] Gravar a faixa inteira e reproduzir como ao vivo, com linha do tempo e hora original; mesmo formato no Android 0.12.0.
+- [x] RSP direto pela `sdrplay_api` 3.x instalada pelo usuário, sem depender do SoapySDR, que não vem no pacote; diagnóstico por causa; `\n` literal corrigido (relato do PY1MHZ).
+- [ ] Validar com RSP real: recepção, ganho, AGC, taxas e desconexão. Testado só com biblioteca simulada.
+- [ ] Antena, filtros FM/DAB e Bias-T do RSP na interface.
+- [ ] Gravação longa com RF real e disco lento.
+- [ ] Mantenedor: responder ao PY1MHZ e perguntar se o conversor externo de 100 MHz está ligado de propósito.
+
 ## P1 — Data da versão ao lado do número (pedido 25/12/2026) — v1.0.19
 - [x] Em todas as versões, a data de geração aparece entre parênteses e em fonte menor ao lado do número (cabeçalho, tela de abertura, Sobre e painel web). Fonte: `__date__` em `pt2vhf/__init__.py`, trocada junto com `__version__`; um teste exige a mesma data no `CHANGELOG.md`.
 - [ ] Mesmo recurso no app Android (backlog do `sdr-android`).

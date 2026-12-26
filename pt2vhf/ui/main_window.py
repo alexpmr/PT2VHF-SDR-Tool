@@ -4,13 +4,14 @@ from __future__ import annotations
 import logging
 import math
 import os
+import shutil
 import sys
 import time
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, QSettings, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QLabel, QMainWindow,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFileDialog, QLabel, QMainWindow,
                                QMessageBox, QPushButton, QSlider, QVBoxLayout, QWidget)
 
 from .. import APP_NAME, __version__, version_date
@@ -27,6 +28,7 @@ from ..presets import import_packs
 from ..scanner import ScannerConfig, SpectrumScanner
 from .lcd import THEMES, LCDDisplay
 from .assist_panels import AssistBox, ExtrasPanel, TimeShiftBox, UpdateController
+from .playback_bar import PlaybackBar, hms
 from .listening import FavoritesBar, PresetDialog, ScannerPanel
 from .settings_panel import SettingsPanel
 from .bandkeys import BandKeys
@@ -306,6 +308,9 @@ class MainWindow(QMainWindow):
         self.wf.avg_alpha = self.cfg["spectrum_avg"]
         self.wf.setMinimumHeight(175)
         cl.addWidget(self.wf, 1)
+        self.playback = PlaybackBar(bool(self.cfg.get("iq_loop", True)))
+        self.playback.loopChanged.connect(lambda on: self.cfg.__setitem__("iq_loop", on))
+        cl.addWidget(self.playback)
         self.audio_scroll = _scroll(self.audio_panel)
         self.audio_scroll.setMinimumWidth(max(330, self.audio_panel.minimumSizeHint().width() + 18))
         self.main_split = QSplitter(Qt.Horizontal)
@@ -424,6 +429,7 @@ class MainWindow(QMainWindow):
         self.rx_panel.set_running(running)
         self.power_btn.setChecked(running)
         self.power_btn.setText(translate("■  Desligar" if running else "▶  Ligar", self.cfg.get("language", "pt")))
+        self.playback.attach(self.engine.source if running else None)
         if not running:
             self.hdr_summary.setText("Receptor parado")
 
@@ -531,6 +537,9 @@ class MainWindow(QMainWindow):
         m = mb.addMenu("&Arquivo")
         a = QAction("Salvar memória atual", self, shortcut=QKeySequence("Ctrl+M"))
         a.triggered.connect(self._save_current_memory)
+        m.addAction(a)
+        a = QAction("Abrir gravação IQ…", self, shortcut=QKeySequence("Ctrl+O"))
+        a.triggered.connect(lambda: self.open_iq_recording())
         m.addAction(a)
         m.addSeparator()
         a = QAction("Sair", self, shortcut=QKeySequence("Ctrl+Q"))
@@ -797,6 +806,8 @@ class MainWindow(QMainWindow):
         ts.bufferChanged.connect(self._set_timeshift)
         ts.replayRequested.connect(self._replay)
         ts.liveRequested.connect(lambda: self.engine.stop_replay())
+        ts.saveRequested.connect(self._save_timeshift)
+        ap.iqBitsChanged.connect(lambda v: (self.cfg.__setitem__("iq_bits", v), self._rec_status()))
 
         xp = self.extras_panel
         xp.addRequested.connect(self._extra_add)
@@ -884,7 +895,8 @@ class MainWindow(QMainWindow):
         self._stop_sonde()
         self._stop_live()
         from ..sources.network_sources import RtlTcpSource, SoapySource
-        from ..sources.mirics import SOURCE_NAME as RSP_SOURCE, is_rsp_device, MISSING_DRIVER
+        from ..sources.mirics import SOURCE_NAME as RSP_SOURCE, is_mirics_device, is_rsp_device, MISSING_DRIVER
+        from ..sources import sdrplay_api
         from ..sources.rtlsdr_source import RtlSdrSource
         from ..sources.sim_sources import SimulatorSource, WavIQSource
         from ..sources.audio_source import AUDIO_SOURCE, RADIO_SOURCE, SoundCardSource
@@ -933,11 +945,16 @@ class MainWindow(QMainWindow):
                 if not is_rsp_device(props):
                     raise SourceError(MISSING_DRIVER)
                 try:
-                    src = SoapySource(fs, center, descriptor, opts["gain"], opts["ppm"])
+                    if props["driver"] == sdrplay_api.DRIVER:
+                        src = sdrplay_api.SdrplaySource(fs, center, props.get("serial", ""),
+                                                        opts["gain"], opts["ppm"])
+                    else:
+                        src = SoapySource(fs, center, descriptor, opts["gain"], opts["ppm"])
+                except SourceError:
+                    raise  # já diz a causa
                 except Exception as exc:
                     raise SourceError(f"{MISSING_DRIVER}\n\nDetalhe do driver: {exc}") from exc
-                src.name = ("SDRplay API" if props.get("driver", "").lower() in ("sdrplay", "sdrplay3")
-                            else "Mirics / MSi-SDR")
+                src.name = "Mirics / MSi-SDR" if is_mirics_device(props) else "SDRplay API"
                 self.cfg["soapy_args"] = descriptor
             elif name in (AUDIO_SOURCE, RADIO_SOURCE):
                 kind = "af" if name == RADIO_SOURCE else opts.get("audio_kind", "af")
@@ -951,7 +968,7 @@ class MainWindow(QMainWindow):
                                 audio_in_rate=int(opts.get("audio_rate", 48_000)),
                                 audio_in_center_mhz=float(opts.get("audio_center_mhz", 7.1)))
             else:
-                src = WavIQSource(opts["file"])
+                src = WavIQSource(opts["file"], loop=bool(self.cfg.get("iq_loop", True)))
                 if src.sample_rate % 240_000:
                     src.close()
                     raise SourceError(f"Taxa do arquivo ({src.sample_rate} S/s) precisa ser múltipla de 240 kHz.")
@@ -1527,11 +1544,64 @@ class MainWindow(QMainWindow):
                 self.audio_panel.rec_iq.setChecked(False)
                 return
             self.engine.iq_vox = vox
-            p = self.engine.start_iq_recording(self.cfg["recordings_dir"])
+            try:
+                p = self.engine.start_iq_recording(self.cfg["recordings_dir"], int(self.cfg.get("iq_bits", 16)),
+                                                   self._session_info())
+            except OSError as e:
+                self.audio_panel.rec_iq.setChecked(False)
+                QMessageBox.warning(self, "Gravar IQ", f"Não foi possível gravar: {e}")
+                return
             self.statusBar().showMessage(f"Gravando IQ{' (VOX)' if vox else ''} em {p}", 5000)
         else:
             self.engine.stop_iq_recording()
         self._rec_flag()
+
+    def _session_info(self) -> dict:
+        """O que vai no cabeçalho da gravação, além de horários e frequências centrais."""
+        src = self.engine.source
+        return {"app": f"PC {__version__}", "source": getattr(src, "name", ""), "gain_db": self.cfg.get("gain"),
+                "ppm": self.cfg.get("ppm", 0), "vfo_hz": self.engine.vfo, "mode": self.mode}
+
+    def open_iq_recording(self, path: str = ""):
+        """Abre uma gravação IQ e já começa a reproduzir com o receptor completo."""
+        if not path:
+            path, _ = QFileDialog.getOpenFileName(self, "Abrir gravação IQ", self.cfg["recordings_dir"],
+                                                  "WAV IQ (*.wav)")
+        if not path:
+            return
+        self.rx_panel.start_btn.setChecked(False)
+        self.rx_panel.source.setCurrentText("Arquivo IQ")
+        self.rx_panel.file_edit.setText(path)
+        self.rx_panel.start_btn.setChecked(True)
+
+    def _save_timeshift(self):
+        path = (self.engine.save_timeshift(self.cfg["recordings_dir"], self._session_info())
+                if self.engine.running else None)
+        if path is None:
+            QMessageBox.information(self, "Voltar no tempo", "Ligue o receptor e escolha o tamanho do buffer.")
+            return
+        self.tshift.save.setEnabled(False)
+        self.statusBar().showMessage(f"Salvando o buffer em {path}", 5000)
+
+    def _rec_status(self):
+        """Tamanho atual da gravação IQ e o tempo que ainda cabe no disco."""
+        rec, src = self.engine.iq_recorder, self.engine.source
+        if rec is None:
+            if src is None:
+                self.audio_panel.rec_status.setText("")
+                return
+            per_hour = src.sample_rate * 3600 * int(self.cfg.get("iq_bits", 16)) // 4
+            self.audio_panel.rec_status.setText(f"Gravar IQ usa cerca de {per_hour / 1e9:.1f} GB por hora.")
+            return
+        from ..iq_session import MIN_FREE_BYTES
+        try:
+            left = (shutil.disk_usage(rec.path.parent).free - MIN_FREE_BYTES) / rec.bytes_per_second
+        except OSError:
+            left = 0.0
+        text = f"IQ: {hms(rec.seconds)} · {rec.bytes / 1e9:.2f} GB · cabem mais {hms(left)}"
+        if rec.lost_blocks:
+            text += f" · blocos perdidos: {rec.lost_blocks}"
+        self.audio_panel.rec_status.setText(text)
 
     def _rec_flag_vox(self):
         self.lcd.flags["VOX"] = self.audio_panel.vox.isChecked()
@@ -1823,6 +1893,8 @@ class MainWindow(QMainWindow):
             return "varredura de memórias"
         if e.replay_pos is not None:
             return "reproduzindo (voltar no tempo)"
+        if getattr(e.source, "is_playback", False) and not e.source.paused:
+            return "reproduzindo uma gravação IQ"
         if self.sonde_worker is not None or self.live_worker is not None:
             return "decodificador em uso"
         from PySide6.QtWidgets import QApplication
@@ -2736,6 +2808,21 @@ class MainWindow(QMainWindow):
                 self.rx_panel.info.setText(data)
             elif kind == "error":
                 self.statusBar().showMessage(data, 8000)
+            elif kind == "iq_rec_stopped":
+                self.audio_panel.rec_iq.setChecked(False)
+                QMessageBox.warning(self, "Gravar IQ", f"A gravação IQ parou: {data}. O que já foi gravado está salvo.")
+            elif kind == "timeshift_saved":
+                self.tshift.save.setEnabled(True)
+                self.statusBar().showMessage(f"Salvos {data[1]:.0f} s em {data[0]}", 10000)
+            elif kind == "timeshift_error":
+                self.tshift.save.setEnabled(True)
+                QMessageBox.warning(self, "Voltar no tempo", f"Não foi possível gravar: {data}")
+        self.playback.refresh()
+        if time.monotonic() - getattr(self, "_rec_status_time", 0.0) > 1.0:
+            self._rec_status_time = time.monotonic()
+            self._rec_status()
+            if eng.running and st.get("out_of_band") and not eng.source.paused:
+                self.statusBar().showMessage("Neste trecho da gravação o SDR não recebia esta frequência.", 1500)
         self._scan_tick()
         self._update_web_state()
         if self.engine.replay_pos is not None:
