@@ -185,6 +185,25 @@ Itens registrados pelo mantenedor. Implementar somente com solicitação de vers
 > decodificadores avançados, radiossondas e internacionalização integral.
 > Os detalhamentos abaixo permanecem como backlog até validação completa.
 
+### Decodificar e escutar DMR, D-STAR, P25 e C4FM (registrado em 28/12/2026)
+> backlog todas as versões: Decodificar e escutar DMR, D-STAR, P25, C4FM
+
+- **Estado:** só registrado, para Windows, Linux e macOS. Implementar somente com solicitação de versão. Substitui a parte de voz digital do pedido de 08/11/2026 e acrescenta o P25.
+- **Pedido:** decodificar e escutar voz digital DMR, D-STAR, P25 e C4FM. C4FM foi lido como Yaesu System Fusion (YSF).
+- **O que mostrar:** áudio e metadados quando houver: indicativo ou ID, talkgroup, slot (DMR), NAC (P25), mensagens e GPS.
+- **Codecs e patentes (consultado em 28/12/2026, sem parecer jurídico):**
+  - D-STAR (AMBE) e P25 Fase 1 (IMBE): patentes dadas como expiradas ([KB9MWR](https://www.qsl.net/kb9mwr/projects/dv/codec/ambe.html), [Wikipedia](https://en.wikipedia.org/wiki/Multi-Band_Excitation)).
+  - DMR, P25 Fase 2 e YSF (AMBE+2): a patente [US8359197B2](https://patents.google.com/patent/US8359197B2/en), da DVSI, consta como ativa nos EUA até 20/05/2028. A situação no Brasil não foi verificada.
+  - A [mbelib](https://github.com/szechyjs/mbelib) tem código em licença ISC, mas avisa que o binário pode depender de licença de patente.
+- **Caminho sugerido:** [DSD-neo](https://github.com/arancormonk/dsd-neo) como programa separado, alimentado pelo mesmo SDR, um modo por vez, como já é feito com o AIS-catcher. O README dele declara os quatro modos, entrada por TCP, UDP, `rtl_tcp` ou arquivo, e versões para Windows, Linux e macOS (só Apple Silicon). Nada foi testado aqui.
+- **Licença:** o DSD-neo é GPL-3.0-or-later. Embarcar exige entregar a licença e o código-fonte correspondente, e o próprio projeto lista pendências de licença e patente em `legal/status.md`.
+- **A decidir antes de implementar:**
+  - [ ] Embarcar o decodificador ou deixar o usuário instalar. Instalação à parte evita distribuir o codec AMBE+2 no nosso pacote.
+  - [ ] Entregar tudo junto ou começar por D-STAR e P25 Fase 1, com os metadados dos demais modos.
+- **Fora do escopo:** decifrar comunicações criptografadas e transmitir. Chamada criptografada deve aparecer só como tal, sem áudio.
+- **Aceite:** com RF real, ouvir voz inteligível e conferir os metadados em cada um dos quatro modos, sem perda de blocos.
+- **Android:** mesmo recurso registrado no `BACKLOG.md` de `alexpmr/sdr-android`.
+
 ### SDRplay RSP não detectado no Windows e "\n\n" literal no Diagnóstico RSP (25/12/2026)
 - **Estado:** implementado na v1.0.20 (PR #65), com acesso direto à API SDRplay 3.x instalada pelo usuário. Testado só com uma biblioteca simulada; **RSP real pendente**. Faltam na interface a antena, os filtros FM/DAB e o Bias-T do RSP.
 - **Relato:** PY1MHZ, por foto da tela encaminhada pelo mantenedor em 25/12/2026. Com a fonte `SDRplay / MSi-SDR (RSP)`, a lista mostra "(Nenhum RSP detectado — SDRplay API ou Mirics)" e o botão Diagnóstico RSP responde "Nenhum backend RSP/Mirics encontrado pelo SoapySDR". A caixa exibe `\n\n` escrito no texto, no lugar das quebras de linha.
@@ -335,10 +354,8 @@ Itens registrados pelo mantenedor. Implementar somente com solicitação de vers
 - Pedido explícito do mantenedor (reforça e prioriza parte do item "Recursos sugeridos"):
   - **ADS-B** (1090 MHz): aviões no mapa com indicativo, altitude, velocidade, rumo e rastro; tabela de aeronaves.
   - **AIS** (161,975 / 162,025 MHz): navios no mapa com nome, MMSI, tipo, rumo e velocidade; tabela de embarcações.
-  - **Voz digital DMR, D-STAR e C4FM (YSF)**: decodificar e mostrar os metadados (ID/indicativo, talkgroup,
-    slot, mensagens, GPS quando houver) e, se possível, o áudio; o codec AMBE/IMBE tem questões de patente —
-    avaliar opções legais (ex.: decodificação de áudio opcional por componente externo instalado pelo usuário)
-    antes de implementar.
+  - **Voz digital DMR, D-STAR e C4FM (YSF)**: ver o item próprio de 28/12/2026, "Decodificar e escutar DMR, D-STAR,
+    P25 e C4FM", que traz o pedido completo e as notas de codec e licença.
   - **SSTV da ISS** (145,800 MHz, eventos ARISS): receber e montar as imagens automaticamente (modos PD120,
     PD180, Robot36, Martin, Scottie…), com galeria das imagens recebidas, data/hora e salvamento; aviso de
     passagem da ISS e correção Doppler quando houver.
@@ -361,7 +378,7 @@ deveria ter" e roteiro do README). Implementar conforme viabilidade; a ordem pod
   - **ACARS** (mensagens de aeronaves, ~131 MHz);
   - **POCSAG/FLEX** (pagers);
   - **imagens de satélites meteorológicos** NOAA APT e Meteor LRPT, com **previsão de passagens**;
-  - voz digital (DMR, D-STAR, YSF): só após avaliar as questões de patente/licença do codec AMBE.
+  - voz digital (DMR, D-STAR, P25, YSF): ver o item próprio de 28/12/2026.
 - **Mapa APRS** (estações recebidas, rastros e objetos) e **iGate somente RX** (envio ao APRS-IS, opcional).
 - **WFM estéreo e RDS** (nome da emissora, texto e música).
 - **Mapa de atividade em 24 h**: em que horários cada frequência/faixa fica ocupada (a partir do scanner).
